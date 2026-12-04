@@ -2,7 +2,7 @@
 <lab name="Test" version="1" scripttimeout="300" lock="0">
   <topology>
     <nodes>
-      <node id="1" name="SWITCH-CORE-01" type="qemu" template="viosl2" image="viosl2-15.2.4.55e" console="telnet" cpu="1" cpulimit="0" ram="1024" ethernet="8" uuid="6d4fa585-28cd-42c5-82a8-d40c37082995" qemu_options="-machine type=pc,accel=kvm -serial mon:stdio -nographic -no-user-config -nodefaults -rtc base=utc -cpu host" qemu_version="2.4.0" qemu_arch="x86_64" delay="0" icon="Switch-2D-L3-Generic-S.svg" config="0" left="528" top="450">
+      <node id="1" name="SWITCH-CORE-01" type="qemu" template="viosl2" image="viosl2-15.2.4.55e" console="telnet" cpu="1" cpulimit="0" ram="1024" ethernet="8" uuid="6d4fa585-28cd-42c5-82a8-d40c37082995" qemu_options="-machine type=pc,accel=kvm -serial mon:stdio -nographic -no-user-config -nodefaults -rtc base=utc -cpu host" qemu_version="2.4.0" qemu_arch="x86_64" delay="0" icon="Switch-2D-L3-Generic-S.svg" config="0" left="547" top="463">
         <interface id="0" name="Gi0/0" type="ethernet" network_id="1"/>
         <interface id="2" name="Gi0/2" type="ethernet" network_id="2"/>
         <interface id="3" name="Gi0/3" type="ethernet" network_id="3"/>
@@ -10,7 +10,7 @@
         <interface id="5" name="Gi1/1" type="ethernet" network_id="7"/>
         <interface id="6" name="Gi1/2" type="ethernet" network_id="9"/>
       </node>
-      <node id="2" name="SWITCH-CORE-02" type="qemu" template="viosl2" image="viosl2-15.2.4.55e" console="telnet" cpu="1" cpulimit="0" ram="1024" ethernet="8" uuid="2b693848-7719-4685-80d8-43fed9fd22f0" qemu_options="-machine type=pc,accel=kvm -serial mon:stdio -nographic -no-user-config -nodefaults -rtc base=utc -cpu host" qemu_version="2.4.0" qemu_arch="x86_64" delay="0" icon="Switch-2D-L3-Generic-S.svg" config="0" left="792" top="450">
+      <node id="2" name="SWITCH-CORE-02" type="qemu" template="viosl2" image="viosl2-15.2.4.55e" console="telnet" cpu="1" cpulimit="0" ram="1024" ethernet="8" uuid="2b693848-7719-4685-80d8-43fed9fd22f0" qemu_options="-machine type=pc,accel=kvm -serial mon:stdio -nographic -no-user-config -nodefaults -rtc base=utc -cpu host" qemu_version="2.4.0" qemu_arch="x86_64" delay="0" icon="Switch-2D-L3-Generic-S.svg" config="0" left="797" top="463">
         <interface id="0" name="Gi0/0" type="ethernet" network_id="1"/>
         <interface id="2" name="Gi0/2" type="ethernet" network_id="2"/>
         <interface id="3" name="Gi0/3" type="ethernet" network_id="4"/>
@@ -18,49 +18,53 @@
         <interface id="5" name="Gi1/1" type="ethernet" network_id="8"/>
         <interface id="6" name="Gi1/2" type="ethernet" network_id="10"/>
       </node>
-      <node id="3" name="SWITCH-BLD-A" type="qemu" template="viosl2" image="viosl2-15.2.4.55e" console="telnet" cpu="1" cpulimit="0" ram="1024" ethernet="8" uuid="7b603675-efb5-48d5-9f06-8fc5219c0950" qemu_options="-machine type=pc,accel=kvm -serial mon:stdio -nographic -no-user-config -nodefaults -rtc base=utc -cpu host" qemu_version="2.4.0" qemu_arch="x86_64" delay="0" icon="Switch-2D-L3-Generic-S.svg" config="0" left="654" top="576">
+      <node id="3" name="SWITCH-BLD-A" type="qemu" template="viosl2" image="viosl2-15.2.4.55e" console="telnet" cpu="1" cpulimit="0" ram="1024" ethernet="8" uuid="7b603675-efb5-48d5-9f06-8fc5219c0950" qemu_options="-machine type=pc,accel=kvm -serial mon:stdio -nographic -no-user-config -nodefaults -rtc base=utc -cpu host" qemu_version="2.4.0" qemu_arch="x86_64" delay="0" icon="Switch-2D-L3-Generic-S.svg" config="0" left="663" top="561">
         <interface id="0" name="Gi0/0" type="ethernet" network_id="1"/>
         <interface id="1" name="Gi0/1" type="ethernet" network_id="3"/>
         <interface id="2" name="Gi0/2" type="ethernet" network_id="4"/>
         <interface id="3" name="Gi0/3" type="ethernet" network_id="11"/>
+        <interface id="4" name="Gi1/0" type="ethernet" network_id="16"/>
         <interface id="6" name="Gi1/2" type="ethernet" network_id="13"/>
       </node>
-      <node id="4" name="SWITCH-BLD-B" type="qemu" template="viosl2" image="viosl2-15.2.4.55e" console="telnet" cpu="1" cpulimit="0" ram="1024" ethernet="8" uuid="e3eaea6b-5f26-47fa-b2b4-30e7274da0a5" qemu_options="-machine type=pc,accel=kvm -serial mon:stdio -nographic -no-user-config -nodefaults -rtc base=utc -cpu host" qemu_version="2.4.0" qemu_arch="x86_64" delay="0" icon="Switch-2D-L3-Generic-S.svg" config="0" left="672" top="345">
+      <node id="4" name="SWITCH-BLD-B" type="qemu" template="viosl2" image="viosl2-15.2.4.55e" console="telnet" cpu="1" cpulimit="0" ram="1024" ethernet="8" uuid="e3eaea6b-5f26-47fa-b2b4-30e7274da0a5" qemu_options="-machine type=pc,accel=kvm -serial mon:stdio -nographic -no-user-config -nodefaults -rtc base=utc -cpu host" qemu_version="2.4.0" qemu_arch="x86_64" delay="0" icon="Switch-2D-L3-Generic-S.svg" config="0" left="654" top="363">
         <interface id="0" name="Gi0/0" type="ethernet" network_id="1"/>
         <interface id="1" name="Gi0/1" type="ethernet" network_id="6"/>
         <interface id="2" name="Gi0/2" type="ethernet" network_id="5"/>
         <interface id="3" name="Gi0/3" type="ethernet" network_id="12"/>
       </node>
-      <node id="5" name="SWITCH-IOMT" type="qemu" template="viosl2" image="viosl2-15.2.4.55e" console="telnet" cpu="1" cpulimit="0" ram="1024" ethernet="8" uuid="db003459-b7ad-49e7-9c8f-2d5c2615523e" qemu_options="-machine type=pc,accel=kvm -serial mon:stdio -nographic -no-user-config -nodefaults -rtc base=utc -cpu host" qemu_version="2.4.0" qemu_arch="x86_64" delay="0" icon="Switch-2D-L3-Generic-S.svg" config="0" left="657" top="705">
+      <node id="5" name="SWITCH-IOMT" type="qemu" template="viosl2" image="viosl2-15.2.4.55e" console="telnet" cpu="1" cpulimit="0" ram="1024" ethernet="8" uuid="db003459-b7ad-49e7-9c8f-2d5c2615523e" qemu_options="-machine type=pc,accel=kvm -serial mon:stdio -nographic -no-user-config -nodefaults -rtc base=utc -cpu host" qemu_version="2.4.0" qemu_arch="x86_64" delay="0" icon="Switch-2D-L3-Generic-S.svg" config="0" left="655" top="713">
         <interface id="0" name="Gi0/0" type="ethernet" network_id="1"/>
         <interface id="1" name="Gi0/1" type="ethernet" network_id="7"/>
         <interface id="2" name="Gi0/2" type="ethernet" network_id="8"/>
         <interface id="3" name="Gi0/3" type="ethernet" network_id="14"/>
       </node>
-      <node id="6" name="SWITCH-DC" type="qemu" template="viosl2" image="viosl2-15.2.4.55e" console="telnet" cpu="1" cpulimit="0" ram="1024" ethernet="8" uuid="b5898695-3be9-42c9-b7ec-6afac9616a47" qemu_options="-machine type=pc,accel=kvm -serial mon:stdio -nographic -no-user-config -nodefaults -rtc base=utc -cpu host" qemu_version="2.4.0" qemu_arch="x86_64" delay="0" icon="Switch-2D-L3-Generic-S.svg" config="0" left="732" top="831">
+      <node id="6" name="SWITCH-DC" type="qemu" template="viosl2" image="viosl2-15.2.4.55e" console="telnet" cpu="1" cpulimit="0" ram="1024" ethernet="8" uuid="b5898695-3be9-42c9-b7ec-6afac9616a47" qemu_options="-machine type=pc,accel=kvm -serial mon:stdio -nographic -no-user-config -nodefaults -rtc base=utc -cpu host" qemu_version="2.4.0" qemu_arch="x86_64" delay="0" icon="Switch-2D-L3-Generic-S.svg" config="0" left="702" top="816">
         <interface id="0" name="Gi0/0" type="ethernet" network_id="1"/>
         <interface id="1" name="Gi0/1" type="ethernet" network_id="9"/>
         <interface id="2" name="Gi0/2" type="ethernet" network_id="10"/>
         <interface id="5" name="Gi1/1" type="ethernet" network_id="15"/>
       </node>
-      <node id="7" name="SWITCH-DMZ" type="qemu" template="viosl2" image="viosl2-15.2.4.55e" console="telnet" cpu="1" cpulimit="0" ram="1024" ethernet="8" uuid="f5c6521f-b20c-4345-91f2-a8e2bc7685b9" qemu_options="-machine type=pc,accel=kvm -serial mon:stdio -nographic -no-user-config -nodefaults -rtc base=utc -cpu host" qemu_version="2.4.0" qemu_arch="x86_64" delay="0" icon="Switch-2D-L3-Generic-S.svg" config="0" left="855" top="108">
+      <node id="7" name="SWITCH-DMZ" type="qemu" template="viosl2" image="viosl2-15.2.4.55e" console="telnet" cpu="1" cpulimit="0" ram="1024" ethernet="8" uuid="f5c6521f-b20c-4345-91f2-a8e2bc7685b9" qemu_options="-machine type=pc,accel=kvm -serial mon:stdio -nographic -no-user-config -nodefaults -rtc base=utc -cpu host" qemu_version="2.4.0" qemu_arch="x86_64" delay="0" icon="Switch-2D-L3-Generic-S.svg" config="0" left="857" top="113">
         <interface id="0" name="Gi0/0" type="ethernet" network_id="1"/>
       </node>
-      <node id="8" name="PC-BLD-A" type="vpcs" template="vpcs" image="" ethernet="1" delay="0" icon="PC-2D-Desktop-Generic-S.svg" config="0" left="435" top="585">
+      <node id="8" name="PC-BLD-A" type="vpcs" template="vpcs" image="" ethernet="1" delay="0" icon="PC-2D-Desktop-Generic-S.svg" config="0" left="417" top="570">
         <interface id="0" name="eth0" type="ethernet" network_id="11"/>
       </node>
-      <node id="9" name="PC-BLD-B" type="vpcs" template="vpcs" image="" ethernet="1" delay="0" icon="PC-2D-Desktop-Generic-S.svg" config="0" left="435" top="351">
+      <node id="9" name="PC-BLD-B" type="vpcs" template="vpcs" image="" ethernet="1" delay="0" icon="PC-2D-Desktop-Generic-S.svg" config="0" left="417" top="369">
         <interface id="0" name="eth0" type="ethernet" network_id="12"/>
       </node>
-      <node id="10" name="IOMT-MONITOR" type="vpcs" template="vpcs" image="" ethernet="1" delay="0" icon="PC-2D-Desktop-Generic-S.svg" config="0" left="423" top="711">
+      <node id="10" name="IOMT-MONITOR" type="vpcs" template="vpcs" image="" ethernet="1" delay="0" icon="PC-2D-Desktop-Generic-S.svg" config="0" left="399" top="720">
         <interface id="0" name="eth0" type="ethernet" network_id="14"/>
       </node>
-      <node id="11" name="PC-GUEST-A" type="vpcs" template="vpcs" image="" ethernet="1" delay="0" icon="PC-2D-Desktop-Generic-S.svg" config="0" left="918" top="582">
+      <node id="11" name="PC-GUEST-A" type="vpcs" template="vpcs" image="" ethernet="1" delay="0" icon="PC-2D-Desktop-Generic-S.svg" config="0" left="909" top="570">
         <interface id="0" name="eth0" type="ethernet" network_id="13"/>
+      </node>
+      <node id="12" name="PC-WEB-DOC" type="qemu" template="linux" image="linux-slax" console="vnc" cpu="1" cpulimit="0" ram="1024" ethernet="1" uuid="1e1405a0-9e96-415f-b9d4-403db58bbfd4" firstmac="00:50:00:00:0c:00" qemu_options="-machine type=pc,accel=kvm -vga std -usbdevice tablet -boot order=cd -cpu host" qemu_version="2.4.0" qemu_arch="x86_64" qemu_nic="virtio-net-pci" delay="0" icon="Server-2D-Linux-S.svg" config="0" left="885" top="678">
+        <interface id="0" name="e0" type="ethernet" network_id="16"/>
       </node>
     </nodes>
     <networks>
-      <network id="1" type="pnet0" name="Management(Cloud0)" left="660" top="267" visibility="1" icon="01-Cloud-Default.svg"/>
+      <network id="1" type="pnet0" name="Management(Cloud0)" left="648" top="255" visibility="1" icon="01-Cloud-Default.svg"/>
       <network id="2" type="bridge" name="Net-SWITCH-CORE-01iface_2" left="471" top="391" visibility="0" icon="lan.png"/>
       <network id="3" type="bridge" name="Net-SWITCH-BLD-Aiface_1" left="753" top="484" visibility="0" icon="lan.png"/>
       <network id="4" type="bridge" name="Net-SWITCH-BLD-Aiface_2" left="753" top="484" visibility="0" icon="lan.png"/>
@@ -74,7 +78,8 @@
       <network id="13" type="bridge" name="Net-PC-GUEST-Aiface_0" left="978" top="622" visibility="0" icon="lan.png"/>
       <network id="12" type="bridge" name="Net-PC-BLD-Biface_0" left="453" top="388" visibility="0" icon="lan.png"/>
       <network id="14" type="bridge" name="Net-IOMT-MONITORiface_0" left="486" top="766" visibility="0" icon="lan.png"/>
-      <network id="15" type="pnet1" name="Cloud1" left="573" top="837" visibility="1" icon="01-Cloud-Default.svg"/>
+      <network id="15" type="pnet1" name="Cloud1" left="573" top="825" visibility="1" icon="01-Cloud-Default.svg"/>
+      <network id="16" type="bridge" name="Net-PC-WEB-DOCiface_0" left="945" top="718" visibility="0" icon="lan.png"/>
     </networks>
   </topology>
   <objects>
