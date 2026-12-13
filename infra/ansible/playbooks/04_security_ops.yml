@@ -1,0 +1,77 @@
+---
+- name: "Trien khai Security Ops ZTA PoC (FreeRADIUS + CUPS + ZTA Gateway)"
+  hosts: hospital_servers
+  gather_facts: yes
+  become: yes
+  vars_files:
+    - ../../../design/network_spec.yml
+
+  tasks:
+    - name: "1. Cai dat Docker, Docker Compose va curl"
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+          - curl
+        state: present
+        update_cache: yes
+
+    - name: "2. Dam bao dich vu Docker dang chay va tu dong khoi dong"
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: "3. Tao thu muc trien khai /opt/security-ops"
+      ansible.builtin.file:
+        path: /opt/security-ops
+        state: directory
+        mode: "0755"
+
+    - name: "4. Dong bo ma nguon services/security_ops/ vao /opt/security-ops"
+      ansible.builtin.copy:
+        src: ../../../services/security_ops/
+        dest: /opt/security-ops/
+        mode: "0644"
+        directory_mode: "0755"
+
+    - name: "5. Kiem tra container thu cong khong thuoc /opt/security-ops"
+      ansible.builtin.shell: |
+        for name in zta-freeradius hospital-cups-printer hospital-zta-gateway; do
+          wd=$(docker inspect -f '{% raw %}{{index .Config.Labels "com.docker.compose.project.working_dir"}}{% endraw %}' "$name" 2>/dev/null || true)
+          if [ -n "$wd" ] && [ "$wd" != "/opt/security-ops" ]; then
+            echo "REPLACE:$name"
+          fi
+        done
+      register: legacy_security_containers
+      changed_when: false
+
+    - name: "6. Go bo container thu cong cu truoc khi chay Compose tu /opt/security-ops"
+      ansible.builtin.command: "docker rm -f {{ item | replace('REPLACE:', '') }}"
+      loop: "{{ legacy_security_containers.stdout_lines }}"
+      when: item is match('^REPLACE:')
+
+    - name: "7. Build va khoi dong FreeRADIUS (:1812), CUPS (internal) & ZTA Gateway (:8090)"
+      ansible.builtin.command: docker compose up -d --build
+      args:
+        chdir: /opt/security-ops
+      register: security_compose_up
+      changed_when: >-
+        'Started' in (security_compose_up.stdout ~ security_compose_up.stderr)
+        or 'Created' in (security_compose_up.stdout ~ security_compose_up.stderr)
+        or 'Recreated' in (security_compose_up.stdout ~ security_compose_up.stderr)
+
+    - name: "8. Cho ZTA Policy Gateway tren {{ global_settings.dhcp_server_ip }}:8090 san sang"
+      ansible.builtin.uri:
+        url: "http://{{ global_settings.dhcp_server_ip }}:8090/api/v1/status"
+        status_code: 200
+      register: zta_health
+      retries: 10
+      delay: 2
+      until: zta_health.status == 200
+
+    - name: "9. Xac thuc nhanh FreeRADIUS cho Doctor va Nurse bang radtest"
+      ansible.builtin.shell: |
+        docker exec zta-freeradius radtest dr.an@hospital.local DoctorPass123 127.0.0.1 0 ZtaRadiusSecret2026 | grep -q 'Filter-Id = "doctor"'
+        docker exec zta-freeradius radtest nurse.binh@hospital.local NursePass123 127.0.0.1 0 ZtaRadiusSecret2026 | grep -q 'Filter-Id = "nurse"'
+      changed_when: false

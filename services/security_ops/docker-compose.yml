@@ -1,0 +1,26 @@
+services:
+  freeradius:
+    build: ./freeradius
+    container_name: zta-freeradius
+    restart: unless-stopped
+    command: ["-X"]
+    ports:
+      - "1812:1812/udp"
+      - "1813:1813/udp"
+
+  cups-printer:
+    image: olbat/cupsd:latest
+    container_name: hospital-cups-printer
+    restart: unless-stopped
+    expose:
+      - "631"
+
+  zta-gateway:
+    build: ./zta_gateway
+    container_name: hospital-zta-gateway
+    restart: unless-stopped
+    depends_on:
+      - freeradius
+      - cups-printer
+    ports:
+      - "8090:8090"

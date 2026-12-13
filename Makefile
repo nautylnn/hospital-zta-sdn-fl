@@ -17,7 +17,7 @@ PLAYBOOK_DIR := infra/ansible/playbooks
 
 .DEFAULT_GOAL := help
 
-.PHONY: help validate check-lab reset-cisco deploy-core deploy-servers deploy-step1 verify-step1 syntax-check
+.PHONY: help validate check-lab reset-cisco deploy-core deploy-servers deploy-step1 verify-step1 deploy-hospital-apps verify-hospital-apps deploy-security-ops syntax-check
 
 help: ## Hien thi danh sach lenh ho tro
 	@echo "Hospital ZTA-SDN-FL Pipeline (ENV=$(ENV))"
@@ -36,7 +36,8 @@ syntax-check: ## Kiem tra cu phap Ansible toan bo playbook
 		$(PLAYBOOK_DIR)/00_reset_cisco.yml \
 		$(PLAYBOOK_DIR)/01_core_cisco.yml \
 		$(PLAYBOOK_DIR)/02_servers_base.yml \
-		$(PLAYBOOK_DIR)/99_verify_step1.yml
+		$(PLAYBOOK_DIR)/99_verify_step1.yml \
+		$(PLAYBOOK_DIR)/04_security_ops.yml \
 
 reset-cisco: ## Dua 7 Cisco Switch ve flash:bootstrap.cfg (serial: 2)
 	ANSIBLE_CONFIG=$(ANSIBLE_CFG) ansible-playbook -i $(INVENTORY) $(PLAYBOOK_DIR)/00_reset_cisco.yml
@@ -51,3 +52,6 @@ deploy-step1: deploy-core deploy-servers ## Trien khai tron bo Buoc 1 (Core Cisc
 
 verify-step1: ## Xac thuc tu dong VLAN, HSRP, ACL Zero-Trust & dich vu Server
 	ANSIBLE_CONFIG=$(ANSIBLE_CFG) ansible-playbook -i $(INVENTORY) $(PLAYBOOK_DIR)/99_verify_step1.yml
+
+deploy-security-ops: ## Trien khai Security Ops ZTA PoC (FreeRADIUS :1812 + CUPS + ZTA Gateway :8090)
+	ANSIBLE_CONFIG=$(ANSIBLE_CFG) ansible-playbook -i $(INVENTORY) $(PLAYBOOK_DIR)/04_security_ops.yml
