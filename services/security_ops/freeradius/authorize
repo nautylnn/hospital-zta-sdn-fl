@@ -1,0 +1,7 @@
+dr.an@hospital.local  Cleartext-Password := "DoctorPass123"
+    Class := "doctor_group",
+    Filter-Id := "doctor"
+
+nurse.binh@hospital.local  Cleartext-Password := "NursePass123"
+    Class := "nurse_group",
+    Filter-Id := "nurse"
