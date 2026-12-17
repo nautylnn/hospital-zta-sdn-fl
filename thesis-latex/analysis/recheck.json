@@ -1,0 +1,116 @@
+{
+  "numpy": "2.3.5",
+  "unique": {
+    "edge-a": 3953,
+    "edge-b": 9502,
+    "edge-iomt": 7475,
+    "validation": 6972,
+    "test": 6968
+  },
+  "largest_group": 6798,
+  "hashes": {
+    "edge-a.npz": "a771ca28aba2537cec8736d8a04222c6bb8acb6d7803d5a7debd473e402330f8",
+    "edge-b.npz": "ab4b0d837f4422c6410972d64d6eba9fbb05f473eb0f9db03ece3201c2e2a2ac",
+    "edge-iomt.npz": "dcd9b489b7c298bfbb73317a3af2112106ed04142a571812e7061ff237e5829e",
+    "validation.npz": "26f5fc674b79b7697592d8de5d8264c4cf01ef4e67b24a6a463064c799b7318e",
+    "test.npz": "98a3e13e94741306b907c58e62c8d6bcc5e82b4f02762b1736078672a12d83f5",
+    "model_base.json": "4c64f9c610276f33a7ef26a8c35c80402d852e50e9cbcbaf4f49a3eceeaa719e",
+    "model_fe.json": "e85c171d462e21ba788cc9db0fd2f1fb03ef597c330b4f8485fe6a294d809fbb"
+  },
+  "zero_group_size": 6798,
+  "base": {
+    "confusion": [
+      15861,
+      97,
+      432,
+      4621
+    ],
+    "accuracy": 0.9748227119128076,
+    "f1": 0.9458601985467199,
+    "macro": 0.9647288031895176,
+    "fp_groups": 97,
+    "fn_groups": 250,
+    "biggest_fp": 1,
+    "biggest_fn": 112,
+    "excluding_zeros": [
+      9063,
+      97,
+      432,
+      4621
+    ]
+  },
+  "fe": {
+    "confusion": [
+      15874,
+      84,
+      562,
+      4491
+    ],
+    "accuracy": 0.9692542001808576,
+    "f1": 0.9329040299127545,
+    "macro": 0.9564810326757079,
+    "fp_groups": 81,
+    "fn_groups": 379,
+    "biggest_fp": 3,
+    "biggest_fn": 112,
+    "excluding_zeros": [
+      9076,
+      84,
+      562,
+      4491
+    ]
+  },
+  "review": {
+    "confusion": [
+      15952,
+      6,
+      2328,
+      2725
+    ],
+    "accuracy": 0.888915330065204,
+    "f1": 0.7001541623843782,
+    "macro": 0.8159921463244982,
+    "fp_groups": 6,
+    "fn_groups": 1487,
+    "biggest_fp": 1,
+    "biggest_fn": 112,
+    "excluding_zeros": [
+      9154,
+      6,
+      2328,
+      2725
+    ]
+  },
+  "paired_class_0": [
+    15839,
+    22,
+    35,
+    62
+  ],
+  "paired_class_1": [
+    413,
+    19,
+    149,
+    4472
+  ],
+  "percentiles": [
+    [
+      0.9090408036575564,
+      0.8920676683291163,
+      0.5451802985952723,
+      -0.01990858694927631
+    ],
+    [
+      0.9465219692075871,
+      0.9332419734097861,
+      0.6929849088702424,
+      -0.013155328642539654
+    ],
+    [
+      0.9685684219126143,
+      0.9587577757631507,
+      0.8070060147568735,
+      -0.00827359544584171
+    ]
+  ]
+}

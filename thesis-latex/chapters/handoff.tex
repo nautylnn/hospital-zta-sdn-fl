@@ -1,0 +1,33 @@
+\section{Worked example of the integration contract}\label{sec:example}
+Consider the selected high-scoring observation in the HTTP demonstration. The feature vector comes from an archived TON record. The source endpoint comes from the lab roster. Joining them is a deliberate simulation step. It establishes how the application handles an event for a known endpoint while protecting the identity of the original recording environment.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/integration.pdf}
+\caption[From a federated model to a scoped response]{Logical handoff between the trained scorer, the operator and the two enforcement points. The diagram combines stages of the local exercises \cite{integration,run}.}
+\label{fig:integration}
+\end{figure}
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Fields that determine the outcome of the selected example}\label{tab:event}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.7cm}Y@{}}\toprule
+\textbf{Evidence item}&\textbf{Interpretation in the local run}\\\midrule
+Model and round & Ten-input network, round 60. The effective detector cutoff is approximately 0.388073.\\
+Score & 0.954449 after rounding, enough to meet both configured decision thresholds.\\
+Assigned endpoint & 192.168.10.152, the lecturer workstation of the controlled demonstration.\\
+Logical zone & 10, associated with the first building access path.\\
+Datapath & \texttt{0000000000000010}, the configured identifier of OVS-A.\\
+Attachment & Port 2 from inventory, paired with the registered MAC address.\\
+Permitted action & A temporary restriction of the selected attachment with a 60-second lifetime.\\
+Control & 192.168.10.151 on port 1 of the same datapath.\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Reconstructing the decision}
+The scorer first determines that an observation is eligible for submission. The policy service evaluates the alert's age and configured source. The operator receives a proposal because the observation also crosses the higher review cutoff. At this point the natural verification question is whether the workstation is still associated with that port. The archived run resolves the association from static inventory. A real deployment would need an authoritative update mechanism.
+
+After approval, the helper selects the local port from the inventory and applies the permitted action. The caller cannot use the policy document to supply an arbitrary forwarding program. The returned receipt is compared with the intended bridge, datapath, profile and rule count. The control endpoint provides a second observation of scope.
+
+\subsection{Three counterfactual decisions}
+First, keep the same workstation but substitute the selected low score of approximately 0.000274. The scorer does not submit the event. The gateway still evaluates any independent printing request under its role policy. This is why a low detector score cannot authorize printing.
+
+Second, suppose the score remains high but the binding is inconsistent. A network change would lack a reliable target. The system should retain the reason for rejecting the event and leave forwarding unchanged. An inventory discrepancy is itself a maintenance issue to resolve before trusting the next alert.
+
+Third, suppose the score lies between the detector cutoff and 0.80. The event can be logged without generating the same review proposal. Section~\ref{sec:slices} shows why these observations deserve further analysis. A high review threshold can systematically omit an entire protocol group while the lower detector continues to recognize many of its records.

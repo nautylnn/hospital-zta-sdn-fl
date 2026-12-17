@@ -1,0 +1,104 @@
+\section{Extending the data beyond one laboratory}\label{sec:expansion}
+\subsection{What is simple about the current task?}
+A large archive can present a simple learning problem when a few recurring configurations account for much of its label distribution. The integration experiment selects only benign and designated DDoS observations, admits only TCP and UDP, and divides a single source among three computational clients. It never requires an operator to interpret an unfamiliar attack category. The learning algorithm never has to reconcile independent measurement systems.
+
+This simplification coexists with difficult individual cases. Five recurring vectors cover more than two fifths of the test observations in Section~\ref{sec:collisions}, yet neither fitted model recognizes a DDoS record with no recorded reply. A larger sample from the same distribution could add many examples of the most familiar patterns without resolving these misses. The purpose of adding data should be to test an identifiable gap in coverage.
+
+Sommer and Paxson examine the difficulty of transferring intrusion detection from a controlled distribution to an operational environment \cite{closed}. Arp et al.\ identify choices in data preparation and evaluation that can distort security machine learning results \cite{arp}. In this project, an important risk is that a detector recognizes the measurement system that created an observation.
+
+Consider an illustrative merger of two recordings. The first contains mainly benign traffic and rounds durations to seconds. The second contains mainly DDoS traffic and records microseconds. The existence of a fractional second could predict the source and consequently correlate with the target. Removing the source column leaves that cue intact. A random split of the combined file would preserve the cue on both sides. Holding out an independent source and controlling the measurement convention would make this dependence easier to identify.
+
+\subsection{Selecting additional sources by the gap they address}
+The sources in Table~\ref{tab:sourcesnext} are candidates for the next study. None supplied observations to the reported training, validation, bootstrap or integration results. Before admission, each source requires a review of its terms of use, accessible capture material, label definitions and event identifiers.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Candidate sources for a multi-corpus evaluation}\label{tab:sourcesnext}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.4cm}YY@{}}\toprule
+\textbf{Source}&\textbf{Primary question}&\textbf{Constraint on its use}\\\midrule
+CICIoT2023 \cite{ciciot}&Does the detector transfer to a broader range of IoT devices and traffic families?&Retain event identifiers and distinguish DDoS categories from other attacks.\\
+CIC-DDoS2019 \cite{ddos19}&Does the review cutoff cover additional DDoS behaviours, especially UDP traffic?&Keep event windows and acquisition days intact when splitting.\\
+Bot-IoT \cite{bot}&Can the model distinguish distributed events from other bot-related activity?&Check the exact category and source distribution. Keep DoS and DDoS separate.\\
+IoT-23 \cite{iot23}&How does the scorer respond to benign device scenarios and unfamiliar malicious activity?&Keep scenarios separate. A malicious scenario does not make every connection a DDoS observation.\\
+UNSW-NB15 \cite{nb15}&What happens under a broader attack taxonomy?&Reserve unmapped classes for separate evaluation. A generic DoS label cannot establish distributed origin.\\
+\bottomrule\end{tabularx}\end{table}
+
+CICIoT2023 describes a topology with 105 devices and 33 attacks \cite{ciciot}. It provides a different basis for exploring device heterogeneity from the current source-address grouping. A public camera or home gateway can provide useful protocol diversity while differing considerably from a monitored clinical device. An external IoT benchmark would therefore extend the evaluation without establishing performance in a hospital.
+
+CIC-DDoS2019 is an appropriate first candidate because the existing review threshold misses all 1,261 UDP positives. The proposed study would tabulate UDP observations with and without observed replies for both classes. A source that includes only the positive side of this comparison could characterize sensitivity but could not establish operational precision. Bot-IoT would then help examine whether the detector responds to traffic volume in general or to behaviour associated with the designated target.
+
+IoT-23 and UNSW-NB15 have a different role. A first evaluation should preserve labels outside the binary task and report their score distributions separately. A high score for another malicious class may be useful to an analyst. Counting it as a correct DDoS prediction would change the target after observing the result. Labeling every unfamiliar attack as benign would produce a misleading false-positive rate.
+
+\subsection{Harmonizing measurements before model fitting}
+The preferred route begins with permitted captures and a versioned bidirectional flow meter. Existing exports can follow a second route if their fields have compatible meanings. IPFIX defines a flow export protocol and its bidirectional extension describes how to represent both directions \cite{ipfix,biflow}. A common encoding still leaves choices about timeouts, originator assignment and incomplete observations.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/admission.pdf}
+\caption[Proposed admission paths for a common measurement contract]{Proposed admission paths for a common measurement contract. Incompatible observations retain a separate evaluation track.}
+\label{fig:admission}
+\end{figure}
+
+For example, NFStream's documented default byte accounting mode counts link-layer bytes, while mode 1 selects IP accounting \cite{nf}. Zeek's connection log distinguishes payload-oriented byte fields from IP byte counters \cite{zeek}. An adapter that copies the first column containing the word \emph{bytes} can introduce a systematic bias. This difference is larger in relative terms for short acknowledgements than for long transfers.
+
+Assume a reference parser reports three originator IP packets of 60, 60 and 100 bytes. Their total is 220 bytes. If another meter counts exactly 14 additional bytes per packet, the total becomes 262. The derived mean grows from 73.33 to 87.33 bytes per packet. Both columns could be called \emph{originator bytes}. Applying one fixed correction to all records would still be unsound when the frame format changes.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Admission tests for a six-field source adapter}\label{tab:admitfields}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.35cm}YY@{}}\toprule
+\textbf{Dimension}&\textbf{Required observation}&\textbf{Decision if unresolved}\\\midrule
+Direction & Record how the initiator is identified, including a midstream start. & Flag uncertain direction and exclude it from the paired-direction benchmark.\\
+Duration & Reconcile the time basis and conversion to milliseconds before rounding. & Preserve the native value and defer the shared row.\\
+Packet counts & Verify a short reference exchange and one-way traffic. & Separate absent reverse capture from a verified zero count.\\
+Byte counts & Verify IP totals independently of payload and frame lengths. & Re-extract or retain a different contract.\\
+Protocol & Map TCP and UDP explicitly and count all other values. & Keep other protocols outside the binary flag.\\
+Flow boundary & Compare active and inactive expiry and record the termination cause. & Keep independently truncated parts separate from complete sessions.\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Building an auditable label map}
+The next manifest should preserve the original category, version, evidence defining the event and normalized task label. The team should approve each mapping before examining test scores. A minimal vocabulary contains \emph{benign}, \emph{confirmed DDoS}, \emph{other malicious} and \emph{unresolved}. Only the first two enter the main binary fit.
+
+\point{Conflicting evidence.}
+A flow can overlap a documented event and remain unrelated to it. Time alone provides a weak association when many clients share a network. Where documentation permits, the curator should use the affected service, direction and endpoint scope as additional evidence. A flow spanning conflicting label intervals requires explicit handling. It should remain unresolved until the conflict has an independent explanation.
+
+\point{Normal traffic near a decision boundary.}
+Useful negative examples include ordinary situations that produce large or asymmetric transfers. A scheduled software distribution, an authorized backup and a batch of simulated imaging transfers are relevant examples. A one-way monitoring stream can also be legitimate. The experiment should use public or approved synthetic material without patient content to test the cost of intervention under realistic service demands.
+
+\point{Duplicate lineage.}
+A packet capture and its derived CSV are different files that can represent the same sessions. File digests identify exact copies. A provenance record must retain the parent capture identifier and the sequence of transformations to recognize derived copies. All descendants of an event should remain on one side of the evaluation boundary.
+
+\section{A controlled comparison of pooling and federation}
+\subsection{Constructing a transfer matrix}
+First compare a source-specific model with its performance on each other eligible corpus. Let $M_{ij}$ be a metric for a model fitted and validated on source $i$ and evaluated on source $j$. The diagonal estimates within-source performance under the declared split. A row compares one frozen model across targets. A column compares training sources on the same target. These interpretations require compatible measurement contracts.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Proposed experiments and their evaluation units}\label{tab:futurecontrast}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.2cm}YY@{}}\toprule
+\textbf{Experiment}&\textbf{Fitting rule}&\textbf{What the comparison estimates}\\\midrule
+Within source & Fit on earlier events and validate on separate groups in the same source. & Sensitivity to a later event under the same acquisition process.\\
+Direct transfer & Freeze preprocessing, model and threshold on one source. & Performance loss when another source supplies the entire test population.\\
+Leave one source out & Train on all compatible sources except the target. & Whether diversity helps an unseen domain.\\
+Centralized pool & Combine only permitted training records under one contract. & A reference using the same examples as the distributed trial.\\
+Federated clients & Keep records local and share permitted updates under a fixed budget. & Effect of the training method with heterogeneity preserved.\\
+Local adaptation & Reserve a separate target calibration set. & The additional benefit of labeled target observations.\\
+\bottomrule\end{tabularx}\end{table}
+
+For the first comparison, use TON as the reference and admit CIC-DDoS2019 and CICIoT2023 only after their adapters pass. This gives three possible held-out sources. Two sources remain available for training in each fold. The optimizer should use only those two clients unless the research design explicitly documents a subdivision. A held-out client cannot supply normalization statistics, threshold tuning, early stopping or model selection. The team must fix the training round before opening the held-out evaluation.
+
+A pooled model can appear better simply because it sees more rows. Two training budgets help isolate this effect. The first experiment uses a comparable number of examples in every condition, sampled in whole event groups. The second allows all eligible observations and records the extra computation. One comparison addresses diversity at similar scale. The other addresses attainable performance with the available material.
+
+\subsection{Testing whether the model recognizes the exporter}
+A diagnostic classifier can attempt to predict the data source from the same six fields. This diagnosis should use only development sources and group-disjoint partitions. First balance the label and protocol mix across the sources. Otherwise source prediction might reflect a genuine difference in class prevalence. The frequency of the largest remaining source supplies a baseline under this sampling scheme.
+
+High source predictability establishes that the distributions are distinguishable. A controlled experiment can then process the same permitted capture with two exporters. If source predictability falls after harmonizing byte counts, durations and timeouts, measurement convention becomes a plausible explanation. If it persists across sites with a common meter, differences in service mix, devices and event structure deserve investigation.
+
+A companion check should compare scores for a fixed paired sample before and after conversion to the common schema. Report changed decisions by protocol and direction. A small shift concentrated near the review threshold can be operationally important even when aggregate classification hardly changes.
+
+\subsection{Federated weighting under uneven source sizes}
+For a client with $n_k$ rows, sample-weighted aggregation assigns weight $n_k/\sum_j n_j$. If the collected row counts are proportional to 80, 15 and 5, the largest site supplies four fifths of the update weight. Equal-client aggregation instead gives each site one third. The first estimates a traffic-weighted objective under the participating sample. The second gives the smallest site more influence and can amplify a noisy local estimate.
+
+This issue matters when high-frequency devices emit repeated summaries of the same behaviour. A sensitivity experiment could cap the weight of any one event while retaining the uncapped distribution for evaluation. Report effective weights, participation and local losses per round. A gain in mean performance accompanied by a large decline at the smallest site deserves explicit review.
+
+Federation can help when captures must remain with their owners. The design should still define who receives updates, what client sizes or metrics may be disclosed and which model versions may be distributed. Metrics for very small groups may reveal activity patterns. Site-specific tables should suppress or merge sparse cells under agreed disclosure rules. The current local simulation supplies no empirical guarantee of confidentiality in a distributed deployment.
+
+\subsection{Deciding whether a larger dataset helped}
+The principal comparison should be recall on previously unseen events under a fixed allowance for benign reviews. Secondary outcomes include precision, macro-$F_1$, the worst participating site, coverage of UDP and one-way flows, and the number of distinct benign endpoints affected. A subgroup with no positives should have its recall marked unavailable alongside its support.
+
+For paired models on the same held-out site, resample whole events together and preserve each pair of predictions. A difference estimated from thousands of flows belonging to one event may otherwise look more precise than the number of independent events warrants. When only a few sites are available, report each site's estimate and event count.
+
+One useful stopping rule is to withhold promotion when new data improve a pooled score but degrade a protected subgroup beyond a predeclared tolerance. The team can retain the previous model and inspect the implicated source adapter. If development then uses the former test results, a new final evaluation requires fresh held-out material. Appendix~\ref{app:extension} specifies the proposed records for that comparison.

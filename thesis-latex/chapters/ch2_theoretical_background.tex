@@ -1,38 +1,101 @@
-\chapter{Theoretical Background and Hospital Infrastructure Design}
-\label{ch:theoretical_background}
+\chapter{Security decisions and distributed learning}\label{ch:background}
+\section{Zero trust at the resource boundary}
+NIST separates the decision to grant access from the mechanism that enforces it \cite{nist}. A policy engine evaluates evidence against an access rule. A policy administrator communicates the resulting decision. An enforcement point mediates access to the resource. These are logical responsibilities. They can share a process in a prototype, although a failure of that process then affects several responsibilities at once.
 
-% [TODO - Chapter Owner: Member 1 & Lead]
-% Write full prose expanding each subsection below based on verified repository artifacts
-% (ansible/, terraform/, netbox/, topology) and references.bib citations.
+In the print scenario, a principal with a verified institutional address can request access. A roster associates that identity with a role. The gateway asks for fresh proof for the particular job. The resource rule requires a lecturer entitlement. A valid proof for a student is therefore a meaningful negative test. The student has completed the identity challenge, so a refusal at this point is directly attributable to authorization, provided that no other denial condition is present.
 
-\section{Hospital Network Characteristics and Security Challenges}
-\label{sec:hospital_challenges}
-% Cover HIS, EMR, PACS, LIS, IoMT endpoints, HIPAA/data-privacy requirements, and
-% risks of lateral movement under flat or perimeter-only network topologies.
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/zta.pdf}
+\caption[Logical responsibilities in the proposed architecture]{Logical responsibilities in the proposed architecture. The switch action has an additional operator gate.}
+\label{fig:zta}
+\end{figure}
 
-\section{Zero Trust Architecture (NIST SP 800-207)}
-\label{sec:zta_theory}
-% Cover ZTA core tenets, Policy Engine / Policy Administrator (PDP), Policy Enforcement
-% Point (PEP), trust algorithms, and micro-segmentation principles (\cite{rose2020zerotrust}).
+\subsection{Identity, freshness and scope}
+The identity provider can attest to a subject under a particular issuer. An implementation using Google OpenID Connect should verify token authenticity, audience, expiry and issuer, then check the hosted domain where a managed domain is required \cite{oidc}. A display name or the string following an at-sign is insufficient to establish faculty status. Linking a verified subject to a managed assignment allows role changes without renaming the account.
 
-\section{Software-Defined Networking (SDN)}
-\label{sec:sdn_theory}
-% Cover decoupling of control and data planes, OpenFlow southbound protocol, Open vSwitch
-% (OVS), SDN controller (Ryu/Faucet), and programmable flow rules (\cite{onfSdnDefinition,xu2025zero}).
+A time-based one-time password derives a short code from a shared secret and a time step \cite{totp}. Time synchronization matters because the verifier and the user compute counters separately. The same counter can produce the same code twice within one interval. The gateway must therefore remember use and consume a pending job exactly once. Changing the job, identity or resource must invalidate prior approval. A fresh challenge only establishes possession under the lab's assumptions. It cannot establish that the workstation is free of compromise.
 
-\section{Intrusion Detection, Prevention, and Web Application Firewalls}
-\label{sec:ids_waf_theory}
-% Cover signature vs. anomaly-based IDS/IPS, Suricata inspection over SPAN/RSPAN mirroring
-% (\cite{ciscoSpan,suricataIpsConcept}), and OWASP ModSecurity CRS (\cite{owasp2026crs}).
+\subsection{Micro-segmentation and lateral communication}
+A VLAN creates a broadcast domain. Its routed gateway can filter communication crossing the boundary. Within that domain, a station may learn a neighbour's link address and deliver frames directly. A policy implemented only on the router has no decision point on that path. Port-level restrictions and resource proxies address complementary parts of the problem.
 
-\section{Federated Learning Foundations}
-\label{sec:fl_theory}
-% Cover FedAvg (\cite{mcmahan2017communication}), client-server aggregation rounds, non-IID
-% departmental data distributions, and privacy advantages in FL-IDS (\cite{javeed2024federated,amiri2023sids}).
+Consider two workstations and one printer. If the printer accepts direct jobs on a shared segment, the portal's authorization policy can be bypassed by an alternative application path. A useful acceptance test must therefore check that the printer backend accepts jobs only from the gateway and that clients can reach the gateway without reaching each other. In this thesis the print sink is simulated. Restriction of a physical printer remains an external integration requirement.
 
-\section{Hospital Campus Network Architecture and IaC Implementation}
-\label{sec:campus_iac_design}
-% Detail our implemented 3-tier Campus topology (Core, Distribution, Access, Cisco ASAv),
-% VRF isolation, Clinical/Paraclinical/Server/DMZ/SDN/OOB VLANs, two-layer OOB protection
-% (CLINICAL_PROTECT_OOB & OOB_VTY_ONLY), and NetBox/Terraform/Ansible automation pipelines
-% (\cite{ciscoCampusArchitecture,ciscoHealthcareProfile}).
+\input{chapters/zta_analysis}
+\section{Programmable forwarding}
+Software-defined networking separates the intent of an application, the computation and installation of policy, and the fast path that processes frames. The team uses these roles to distinguish Git-based configuration management from event-driven actuation. Git records a desired state and its revision. A program must still interpret the change, authorize its scope, translate it into switch operations and verify the outcome.
+
+\subsection{Matches, actions and timeouts}
+In an OpenFlow table, an entry specifies matching conditions, priority and instructions. An entry chosen by priority can direct packets to an output or drop them. A hard timeout bounds the lifetime of a temporary entry regardless of continued traffic. An idle timeout instead depends on inactivity. A persistent flow can therefore keep an idle-timeout rule alive. For a demonstration with a promised end time, the distinction is consequential \cite{ofctl}.
+
+Blocking only ingress stops new packets from a port while leaving delivery toward the endpoint possible. Blocking only the destination address leaves outbound traffic possible. The prototype requests both directions. A physical deployment would also need to account for a shared downstream switch, multiple addresses, multicast and authorized exceptions. Restricting an uplink as if it represented one subject would widen the action well beyond the original alert.
+
+\subsection{What a trace proves}
+Open vSwitch can trace the decision its processing pipeline would make for supplied packet fields \cite{trace}. A trace is useful for comparing two policy states on identical input. It does not measure serialization delay, packet loss, physical wiring or application completion. The report consequently uses separate evidence for a switch decision, a successful application response and a measured network effect.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Observation boundaries for a network change}\label{tab:observation}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.1cm}YY@{}}\toprule
+\textbf{Observation}&\textbf{Supported conclusion}&\textbf{Additional evidence needed}\\\midrule
+Versioned policy & The requested configuration is identifiable. & A receipt from each intended datapath.\\
+Rule readback & The expected entries are visible. & Matching packets or traces for both directions.\\
+Software trace & The supplied packet selects the expected action. & Independent probes on connected interfaces.\\
+Gateway response & The application processed the request under its policy. & Backend job receipt and absence of alternate paths.\\
+\bottomrule\end{tabularx}\end{table}
+
+\input{chapters/sdn_analysis}
+\section{Federated optimization}
+Suppose client $k$ stores a set $D_k$ with $n_k$ labeled examples. Let $N=\sum_k n_k$ and let $\ell$ be a binary classification loss. The empirical objective is
+\begin{equation}
+ F(w)=\sum_{k=1}^K\frac{n_k}{N}F_k(w), \qquad
+ F_k(w)=\frac{1}{n_k}\sum_{(x,y)\in D_k}\ell(f_w(x),y).
+\end{equation}
+In a synchronous round, the server sends a common $w_t$ to participating clients $S_t$. Each returns parameters $w_{t+1}^{(k)}$ after local optimization. FedAvg combines them according to the number of contributing observations \cite{fedavg}.
+\begin{equation}\label{eq:fed}
+ w_{t+1}=\sum_{k\in S_t}\frac{n_k}{\sum_{j\in S_t} n_j}w_{t+1}^{(k)}.
+\end{equation}
+The rule requires corresponding tensors with the same meaning. Two models can have identical widths and incompatible inputs. A swap of response bytes and response packets preserves tensor shape and changes the meaning of the first layer. Every participant therefore needs an ordered schema and a transform version in addition to the parameter shapes.
+
+\subsection{Heterogeneity and client drift}
+Each local optimizer visits examples drawn from its own distribution. A client with few malicious examples may repeatedly update the model in a direction that favours the benign class. Weighting by record count gives that client substantial influence if it has many records. Equal weighting would answer a different question about the importance of a typical site. The choice should reflect who incurs the costs of mistakes.
+
+FedProx adds a term $\mu\lVert w-w_t\rVert_2^2/2$ to the client objective \cite{fedprox}. This discourages large departures from the broadcast model. SCAFFOLD instead uses control variates to correct drift \cite{scaffold}. Either could be compared with FedAvg using a frozen partition and a common communication budget. The run available here establishes the FedAvg reference only.
+
+\subsection{Privacy and the scope of a claim}
+Retaining training examples at the client reduces routine transfer of raw records. The update itself still contains information about the local objective. Published work on gradient leakage demonstrates why visibility of optimization signals is relevant to confidentiality \cite{leak}. The risk depends on the type of update, aggregation protocol and adversary. The current experiment makes no quantitative privacy guarantee.
+
+For a multi-institution deployment, participant authentication, transport confidentiality, access to individual updates and retention of model versions require separate decisions. Secure aggregation would limit what the coordinator can inspect, which also affects how it could investigate an anomalous contributor. A privacy claim would require an explicit threat model and a measured or formal bound. Process isolation on one computer supplies neither.
+
+\section{Models for tabular network observations}
+A multilayer perceptron combines the fields of an observation in a dense layer. For a single hidden layer with $h$ units, the output is
+\begin{equation}
+ p=\sigma\!\left(v^\top\max(0,W x+b)+c\right), \qquad
+ \sigma(z)=(1+\exp(-z))^{-1}.
+\end{equation}
+A binary network with $d$ inputs has $dh+2h+1$ trainable scalars under this parameterization. This count makes a useful reference when comparing larger neural models. It excludes optimizer state and serialization.
+
+A one-dimensional convolution shares weights across adjacent positions. A recurrent network processes ordered inputs through a hidden state. A bidirectional LSTM combines forward and reverse passes over the available sequence. In the team's benchmark the positions are fields within one record. A backward pass can see the last field because the entire record is already available. It cannot reconstruct later network events that were never observed. Reordering the columns and retraining is a direct test of whether a claimed advantage depends on arbitrary adjacency.
+
+\subsection{Training objective and calibration}
+For a binary label $y$, a weighted cross-entropy objective can be written
+\begin{equation}
+ \ell=-\alpha y\log p-(1-y)\log(1-p).
+\end{equation}
+At a fixed input with true positive frequency $q$, the optimum under this weight is $\alpha q/(1-q+\alpha q)$. For $q=0.10$ and $\alpha=9$, this equals 0.50. The example explains why a score from a weighted model cannot automatically be read as an event probability. Calibration must be checked on observations representative of the intended workload \cite{calib}.
+
+Focal loss downweights well-classified observations through a factor $(1-p_t)^\gamma$, where $p_t$ is the score assigned to the correct class \cite{focal}. It can increase emphasis on ambiguous examples. If two labels share almost identical inputs, the extra emphasis can also raise benign errors. Chapter~\ref{ch:results} examines this effect using HTTP DDoS recall and the benign false positive rate together.
+
+\section{Position relative to earlier work}
+Javeed and colleagues connect federated intrusion detection and zero trust in an IoT setting \cite{javeed}. Their combination motivates a further engineering question. What information must accompany an alert before an operator can act on it at a switch? This question shifts attention from the model's output alone to the relationship between an observed flow and an attachment.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Relationship between prior methods and the project}\label{tab:related}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.4cm}YY@{}}\toprule
+\textbf{Reference}&\textbf{Principle adopted}&\textbf{Boundary examined here}\\\midrule
+Rose et al. \cite{nist} & Resource-specific decision and enforcement roles & A verified student and lecturer receive different results for the same action.\\
+McMahan et al. \cite{fedavg} & Sample-weighted local updates & A strongly skewed three-client split with a centralized comparator.\\
+Li et al. \cite{fedprox} and Karimireddy et al. \cite{scaffold} & Methods to address divergent client updates & Candidate controls for a future multi-seed comparison.\\
+Javeed et al. \cite{javeed} & Joint study of IoT detection and zero trust & Separate tests for feature availability, alert binding and expiry.\\
+Guo et al. \cite{calib} & Assess confidence independently of classification & Preserve separate detection and operator review thresholds.\\
+\bottomrule\end{tabularx}\end{table}
+
+\input{analysis/pipeline_note}
+
+The specific contribution of this study is an inspectable connection between these decisions. We report the observations lost when the review threshold is raised, the fields needed to bind a proposal to a switch, and the tests required before interpreting software traces as a deployment result.

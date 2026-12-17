@@ -1,0 +1,107 @@
+\chapter{Deployment acceptance protocol}\label{app:checks}
+\section{Reconcile network intent with the lab}
+The following inventory was reconstructed from the network IDs and interface names in \pname{infra/eveng/hospital_step1.unl}. The labels in the definition use the prefix \texttt{SWITCH}, while the design uses \texttt{SW}. Establish the mapping to the management inventory explicitly before deploying a configuration.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Connection audit of the campus EVE-NG file}\label{tab:links}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}rL{5.3cm}Y@{}}\toprule
+\textbf{ID}&\textbf{One end}&\textbf{Other end or purpose}\\\midrule
+1 & All seven switches, Gi0/0 & Management Cloud0, pnet0.\\
+2 & Core 01, Gi0/2 & Core 02, Gi0/2.\\
+3 & Core 01, Gi0/3 & Building A, Gi0/1.\\
+4 & Core 02, Gi0/3 & Building A, Gi0/2.\\
+5 & Core 02, Gi1/0 & Building B, Gi0/2.\\
+6 & Core 01, Gi1/0 & Building B, Gi0/1.\\
+7 & Core 01, Gi1/1 & IoMT, Gi0/1.\\
+8 & Core 02, Gi1/1 & IoMT, Gi0/2.\\
+9 & Core 01, Gi1/2 & Data centre, Gi0/1.\\
+10 & Core 02, Gi1/2 & Data centre, Gi0/2.\\
+11 & Building A, Gi0/3 & PC-BLD-A, eth0.\\
+12 & Building B, Gi0/3 & PC-BLD-B, eth0.\\
+13 & Building A, Gi1/2 & PC-GUEST-A, eth0.\\
+14 & IoMT, Gi0/3 & IOMT-MONITOR, eth0.\\
+15 & Data centre, Gi1/1 & Cloud1, pnet1.\\
+16 & Building A, Gi1/0 & PC-WEB-DOC, e0.\\
+\bottomrule\end{tabularx}\end{table}
+
+The port plan places the second Building A clinical floor on Gi1/0. The PC-WEB-DOC endpoint therefore belongs to that planned segment when the intended access configuration is applied. It must not be assumed to share the first-floor review subnet on the strength of its name. The medical monitor in the campus file also has no direct equivalence to the artificially skewed training partition named Edge IoMT.
+
+The Cloud1 peer should be checked at the hypervisor boundary. The planned access port corresponds to the application server location. The presence of a network object does not establish that a service guest is attached or reachable. The policy host, aggregation host and security operations host require additional evidence. The DMZ requires separate interfaces toward its firewall and services.
+
+\section{Campus checks on an isolated testbed}
+These checks describe a proposed deployment exercise. Begin with an approved test window, a saved topology, known management access and a rollback owner. Use synthetic data and dedicated test accounts. Retain only redacted observations in the evidence package.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Campus verification matrix and stopping conditions}\label{tab:campustests}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{2.7cm}YY@{}}\toprule
+\textbf{Test}&\textbf{Expected observation}&\textbf{Stop or investigate if}\\\midrule
+C1. Inventory & Every intended switch has one identified management endpoint. & A host resolves to an unexpected device or management path.\\
+C2. Trunks & The ten approved data VLANs match on both sides. & The DMZ or management segment appears on a data trunk.\\
+C3. Gateway & Exactly one active gateway per group, with the expected preferred core. & Duplicate active state or inconsistent virtual addresses appear.\\
+C4. DHCP & A test client obtains its intended subnet, gateway and lease. & The lease originates from an unintended external service.\\
+C5. Guest & A guest obtains a lease and cannot access the internal application. & A guest reaches an internal protected resource.\\
+C6. IoMT & Synthetic telemetry succeeds on an approved service and an unrelated route is denied. & The intended telemetry path fails or a forbidden path succeeds.\\
+C7. Management & An authorized management client can administer the switch while a clinical client cannot. & Management is exposed or the operator loses access.\\
+C8. Redundancy & A controlled switchover preserves the intended policy and restores service. & The alternate path bypasses a restriction or leaves a persistent outage.\\
+\bottomrule\end{tabularx}\end{table}
+
+For C8, retain the before and after gateway roles, spanning-tree state and a sequence of timestamped application checks. Perform this only after C1 through C7 are stable. Probe loss during failover belongs in the report even if the application eventually recovers.
+
+\section{Protected resource tests}
+The subject and the endpoint are independent variables. Keep one constant when testing the other. Use a fresh job identifier and record the policy revision, role, result code and sink count. Do not record raw access tokens, passwords, one-time codes or clinical payloads.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Print transaction test cases for the institutional pilot}\label{tab:printtests}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.0cm}YY@{}}\toprule
+\textbf{Case}&\textbf{Condition}&\textbf{Expected result}\\\midrule
+P1. Signed out & No authenticated subject & No pending job or backend submission.\\
+P2. Student & Student role and valid fresh proof & Access denied after verification, with zero jobs.\\
+P3. Lecturer & Lecturer role and valid fresh proof & Exactly one synthetic job.\\
+P4. Replay & Repeat the completed confirmation & No second job and a recorded refusal.\\
+P5. Expiry & Confirm outside the request lifetime & New request and proof required.\\
+P6. Unknown role & Valid provider subject absent from roster & No protected entitlement.\\
+P7. Active hold & Eligible lecturer bound to the held endpoint & Denied until the hold is cleared and policy is reevaluated.\\
+P8. Direct route & Test client attempts the approved dummy backend path directly & Backend reachable only from the gateway.\\
+\bottomrule\end{tabularx}\end{table}
+
+The archived local test covers the main role branches and replay checks. A rerun with institutional identities must distinguish login failure, missing roster assignment, a failed proof and an authorization refusal. Otherwise, a failed identity integration could be mistaken for a successful policy denial.
+
+\section{Switch and detector tests}
+Record the committed profile and verify a preview before each apply. The two switches should report their own identifiers and rule counts. A failed or unknown receipt is a distinct terminal condition. Inspect both tables before retrying to avoid treating a partial change as a clean first attempt.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Response exercise using only authorized prerecorded observations}\label{tab:runtests}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.0cm}YY@{}}\toprule
+\textbf{Case}&\textbf{Input or action}&\textbf{Acceptance evidence}\\\midrule
+S1. Baseline & Apply the isolated profile & A has nine entries, B has five. A permitted gateway path works.\\
+S2. Peer & Check a peer-directed frame on A & Drop decision and continued gateway access.\\
+S3. Low score & Replay the designated low-scoring example & No alert request from the scorer.\\
+S4. Invalid event & Use an expired, repeated or mismatched test event & No current enforcement decision.\\
+S5. Proposal & Replay a valid high-scoring example & Review state only. Baseline forwarding still works.\\
+S6. Dismissal & Operator declines the proposal & No switch change or application hold.\\
+S7. Approval & Approve a fresh, bound proposal & Two target rules, target restricted, neighbour still reaches the gateway.\\
+S8. Recovery & Check both directions and a fresh application request after expiry & Both restrictions clear without widening baseline permissions.\\
+\bottomrule\end{tabularx}\end{table}
+
+A deployment should add a negative control in which the endpoint moves between proposal and approval. The reviewer should be able to see why the initial binding has become invalid. Log the stale proposal and obtain new evidence. A high confidence value is insufficient to override an ambiguous attachment.
+
+\section{Clock and measurement contract}
+For a timed run, synchronize hosts, measure clock offsets and attach one trial ID to each event. When a duration can be measured on a single host, prefer a monotonic clock. Cross-host subtraction requires an uncertainty bound. The following timestamps separate policy time from detection and forwarding.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Measurement points for a future distributed run}\label{tab:timing}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\textbf{Point}&\textbf{Observable event}\\\midrule
+$t_0$ & First packet included in the labeled observation window.\\
+$t_1$ & Collector emits the flow or partial-window record.\\
+$t_2$ & Feature extraction and inference finish.\\
+$t_3$ & Policy service accepts the proposal into review.\\
+$t_4$ & Operator approval is committed.\\
+$t_5$ & Switch readback confirms the intended temporary entries.\\
+$t_6$ & Independent target probe first confirms restriction.\\
+$t_7$ & Both the target and the application pass recovery checks.\\
+\bottomrule\end{tabularx}\end{table}
+
+Report $t_1-t_0$ as observation delay, $t_2-t_1$ as processing time, $t_3-t_2$ as transport and policy delay, $t_4-t_3$ as human decision time and $t_6-t_4$ as the observed actuation interval. The full interval $t_6-t_0$ includes all five. The gap $t_6-t_5$ can include the sampling interval of the independent probe. Report that interval rather than attributing the entire gap to the switch.
+
+For each scenario, retain successful and failed trials, report the sample size, median and 95th percentile, and pair every target probe with an unaffected client. If a condition never completes, record the timeout separately. Dropping timeouts from the sample without accounting for them makes the slowest experiment appear artificially fast.
+
+\section{Release evidence and rollback}
+A complete release package should link one network revision, model hash, transform definition, role directory revision and effective review threshold. Keep a redacted event timeline, the prior policy, the resulting receipts and a summary of service checks. The team should verify that no clinical content or reusable credentials are present in the package.
+
+If the action affects the wrong endpoint, a control endpoint fails or a receipt conflicts with readback, stop the exercise and preserve the observations. Reapply the previously reviewed baseline through the authorized management path and verify both application and forwarding recovery. A code rollback alone does not change a rule that is already active. Any uncertainty about residual restrictions must be resolved before the next trial.

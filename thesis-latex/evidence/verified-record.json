@@ -1,0 +1,126 @@
+{
+  "campus": "a870d74da0c3eb4f703c45f5c8207ebf29ce7b97",
+  "integration": "be0cea173cc931170fb19c91ed5817ed3df36eca",
+  "run": "integrated-20261214",
+  "sha256": {
+    "final/e2e.txt": "e3f948e4966f37cc2966072d00ccfdb2048d79e9f7b8ac28264224b5861fefdb",
+    "final/http.txt": "d5a75f289fdcb1cb57728e1e154c4477dea0111530f5de767f38f653d7dfad54",
+    "final/metrics.json": "5b5448e5cb780263e13d2af9912c9b191075a66b47135ff270b0a4440038b81c",
+    "final/rounds.jsonl": "6f22bc224f52b2476ee3e84ae8221c079704609122c5e459c41c4852369fc544",
+    "final/model_base.json": "4c64f9c610276f33a7ef26a8c35c80402d852e50e9cbcbaf4f49a3eceeaa719e",
+    "final/model_fe.json": "e85c171d462e21ba788cc9db0fd2f1fb03ef597c330b4f8485fe6a294d809fbb",
+    "shards/eda.json": "580f20afbef0b6f4aa669e899ddfd8097ff7dd2e8564b581de337cf613c14392",
+    "experiments/test_integrated.py": "5c2f415676c74e17920fcdb6314b0bb55f0b8550688cf4222e6c4d4024c4ebf7",
+    "infra/review/generated/Hospital-Review.unl": "35cfb5979b889cb989b51baf3fb1ceeee15a92b0ce4655805851750d97a93477",
+    "infra/review/generated/OVS-A.json": "8028f50146bace97c960d7f7d6f2484ca4b6ed1fb58ade0bc12dd17d7f8bc75f",
+    "infra/review/generated/OVS-B.json": "2daea61a1e61365fed69dd23f66498911f50bab550b7c9f4bf3c5d0b45c017c9",
+    "services/sdn_zta/hospital-pep": "fcda523e63bee5caba36b16b406af624d1309593bc51bf5242075f1bfb38e0ba",
+    "services/sdn_zta/lead_portal.py": "11303678adc1ef2fab32abb596d7c7a3b573085cfb0badbd68a347ffee0aec2e"
+  },
+  "applied_revision": "20487321246bb55760c1c8dc231bf77d639ce1b7",
+  "switch_receipts": {
+    "OVS-A": {
+      "receipt": {
+        "bridge": "br-hospital",
+        "dpid": "0000000000000010",
+        "profile": "isolated",
+        "rules": 9
+      },
+      "status": "verified"
+    },
+    "OVS-B": {
+      "receipt": {
+        "bridge": "br-hospital",
+        "dpid": "0000000000000060",
+        "profile": "isolated",
+        "rules": 5
+      },
+      "status": "verified"
+    }
+  },
+  "recorded_checks": [
+    "PASS login, RBAC 401/403/200, OTP replay and request replay",
+    "PASS commit preview and apply",
+    "PASS TON held-out selected examples / Zeek parity 0.0002744946771746153 0.9544486923729694",
+    "PASS authenticated alert, binding, freshness, approval, selective revocation",
+    "PASS expiry and recovery. Switch backend: OVS dummy"
+  ],
+  "http": [
+    "TON test example (selected), score: 0.0002744946771746153",
+    "Below threshold. No request sent.",
+    "TON test example (selected), score: 0.9544486923729694",
+    "PASS Waitress login, OTP, print 403/200, alert HTTP 202 and approval"
+  ],
+  "review_status": "review_required",
+  "guest_resources": [
+    {
+      "name": "DC",
+      "cpu": "2",
+      "ram": "2048",
+      "ethernet": "3"
+    },
+    {
+      "name": "OVS-A",
+      "cpu": "1",
+      "ram": "768",
+      "ethernet": "4"
+    },
+    {
+      "name": "OVS-B",
+      "cpu": "1",
+      "ram": "768",
+      "ethernet": "3"
+    },
+    {
+      "name": "Student",
+      "cpu": "1",
+      "ram": "768",
+      "ethernet": "1"
+    },
+    {
+      "name": "Lecturer",
+      "cpu": "1",
+      "ram": "768",
+      "ethernet": "1"
+    },
+    {
+      "name": "Client-B",
+      "cpu": "1",
+      "ram": "768",
+      "ethernet": "1"
+    }
+  ],
+  "total_guest_mb": 5888,
+  "rounds_per_variant": {
+    "base": 60,
+    "fe": 60
+  },
+  "fedavg_metrics": {
+    "fedavg_base": {
+      "threshold": 0.3705833269198086,
+      "precision": 0.9794404408647732,
+      "recall": 0.9145062339204433,
+      "f1": 0.9458601985467199,
+      "average_precision": 0.9621443694866331,
+      "tn": 15861,
+      "fp": 97,
+      "fn": 432,
+      "tp": 4621,
+      "false_positive_rate": 0.006078455946860509,
+      "validation_f1": 0.9352892788588371
+    },
+    "fedavg_fe": {
+      "threshold": 0.388072688894837,
+      "precision": 0.981639344262295,
+      "recall": 0.8887789432020582,
+      "f1": 0.9329040299127545,
+      "average_precision": 0.9570325105376298,
+      "tn": 15874,
+      "fp": 84,
+      "fn": 562,
+      "tp": 4491,
+      "false_positive_rate": 0.0052638175209926055,
+      "validation_f1": 0.9248004481160119
+    }
+  }
+}

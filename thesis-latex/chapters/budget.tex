@@ -1,0 +1,25 @@
+\section{Designing a defensible false alarm budget}
+Suppose an operator proposes a benign false positive ceiling of one in ten thousand. Even if a validation set contains zero false positives, its size limits the strength of the conclusion. Under independent Bernoulli observations with constant false positive probability $f$, the probability of seeing no false positives in $n$ trials is $(1-f)^n$. Setting this probability to 0.05 gives a one-sided upper bound after zero errors,
+\begin{equation}
+ f_{\rm upper}=1-0.05^{1/n}.
+\end{equation}
+
+For 6,306 independent benign records, the bound is approximately 0.000475. To lower it to $10^{-4}$ with no observed errors would require at least
+\begin{equation}
+ n=\left\lceil\frac{\log(0.05)}{\log(1-10^{-4})}\right\rceil
+ =29{,}956
+\end{equation}
+independent benign observations at an already fixed threshold. This is an illustrative sample-size calculation. The actual records contain structured repetitions, and a threshold chosen on the same labels would violate the fixed-rule assumption.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Illustrative one-sided upper limits with zero observed false positives}\label{tab:budget}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrr@{}}\toprule
+\textbf{Hypothetical independent sample}&\textbf{Benign count}&\textbf{Upper rate}\\\midrule
+Day 13 validation size&6,306&0.000475\\
+Integration validation size&8,348&0.000359\\
+Integration test size&15,958&0.000188\\
+Target design size&29,956&0.000100\\
+\bottomrule\end{tabularx}\end{table}
+
+The rows in Table~\ref{tab:budget} use the sizes of known partitions for comparison only. The test in Table~\ref{tab:queue} actually produced six false alarms at review. The zero-event calculation cannot be applied to that observed outcome.
+
+A future evaluation should define a budget in the unit the operator manages. If the intended unit is an incident per device-hour, the test should sample devices and time windows, document dependence across periods and count distinct incident decisions. The target must be checked against both benign workload and protocol-specific recall. A policy that meets a false alarm ceiling by suppressing an entire class of relevant incidents would fail the coverage requirement.

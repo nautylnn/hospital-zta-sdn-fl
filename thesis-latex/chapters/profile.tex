@@ -1,0 +1,15 @@
+\subsection{A local timing measurement of the exported scorer}
+We measured the scorer separately from the archived training run. A local Windows 11 workstation with an Intel Core Ultra 7 155H ran CPython 3.12.16. The script loaded the model and prepared the input dictionaries before starting the timer. It warmed up the function with 256 records and then processed all 21,011 records in stored order three times for each variant. The six-input run preceded the ten-input run. Each distribution therefore contains 63,033 timed calls.
+
+The timer surrounds one call to the project's Python \texttt{score} function. The function checks the model version, resolves named values, validates numeric inputs, applies the fixed transform and computes the dense forward pass. The timing excludes packet capture, record assembly, loading files, creating the additional ratios, network requests and the policy service. Percentiles use the pooled observations from all three passes.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Warm single-record scorer times on the review workstation, in microseconds}\label{tab:profile}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrr@{}}\toprule
+\textbf{Export}&\textbf{Median}&\textbf{95th percentile}&\textbf{99th percentile}\\\midrule
+Six inputs&22.1&26.0&38.4\\
+Ten inputs&29.8&35.4&59.3\\
+\bottomrule\end{tabularx}\end{table}
+
+The three median times were 21.8, 22.2 and 22.2 microseconds for six inputs and 29.4, 29.8 and 30.1 for ten inputs. These observations describe warm Python calls on this workstation. Scheduling, power state and run order were uncontrolled. The measured difference of 7.7 microseconds between pooled medians should not be interpreted as a guaranteed speedup on other processors.
+
+The Day 13 guide discusses a two-millisecond processing objective. The ten-input scorer's 95th percentile was 0.0354 milliseconds, but a packet may wait much longer for a flow record to close. A performance budget for the whole service must include observation, extraction, queueing and the policy path. Repeating the scalar measurement inside the intended guest under representative CPU and memory pressure is more informative than extrapolating these workstation results.

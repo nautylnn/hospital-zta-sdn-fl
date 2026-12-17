@@ -1,0 +1,56 @@
+\section{Which traffic reaches an operator?}\label{sec:slices}
+An aggregate reduction in alarms is useful only if the remaining observations cover the behaviours of interest. To examine that condition, we replayed every held-out record through the project scorer and grouped decisions by the UDP indicator and the response packet count. These fields are available at inference and do not depend on the class label. The analysis uses the two stored thresholds and the pre-existing review value of 0.80 without further optimization.
+
+\subsection{Direction and protocol}
+The word \emph{reply} below means that at least one responder packet was recorded. It does not establish that an application completed its transaction. In particular, a missing reply could reflect a timeout, a capture limitation or genuinely one-way traffic. The records alone do not distinguish these explanations.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Positive decisions by protocol and observed return traffic}\label{tab:slice}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}\toprule
+\textbf{DDoS stratum}&\textbf{Total}&\textbf{Six}&\textbf{Ten}&\textbf{Review}&\textbf{Missed at review}\\\midrule
+TCP, reply&3,652&3,458&3,467&2,725&927\\
+TCP, no reply&140&0&0&0&140\\
+UDP, reply&1,189&1,163&1,024&0&1,189\\
+UDP, no reply&72&0&0&0&72\\\midrule
+All DDoS&5,053&4,621&4,491&2,725&2,328\\
+\bottomrule\end{tabularx}\end{table}
+\begin{table}[!htbp]\centering\singlespacing\caption{False positive decisions in the corresponding benign strata}\label{tab:benslice}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}\toprule
+\textbf{Benign stratum}&\textbf{Total}&\textbf{Six}&\textbf{Ten}&\textbf{Review}\\\midrule
+TCP, reply&290&73&69&6\\
+TCP, no reply&8,837&0&0&0\\
+UDP, reply&1,876&24&15&0\\
+UDP, no reply&4,955&0&0&0\\\midrule
+All benign&15,958&97&84&6\\
+\bottomrule\end{tabularx}\end{table}
+
+For TCP with a reply, ten inputs detect nine more positives than six inputs. For UDP with a reply, the same change loses 139 positives. These two effects sum to the observed net loss of 130. The apparent cost of feature engineering is therefore concentrated in one protocol stratum. Determining whether it arises from initialization, the representation or the fitted cutoff requires controlled retraining.
+
+\subsection{The blind spot introduced by the review rule}
+The ten-input model passes 1,024 UDP positives to the detection stage. None reach the higher review cutoff. The six false positives remaining at review all come from the 290 benign TCP records with a reply. The false positive rate in that subset is $6/290=2.07\%$. Across all benign records it is only $6/15958=0.0376\%$. A service dominated by bidirectional TCP traffic could face a very different workload from the aggregate estimate.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/conditional.pdf}
+\caption[DDoS recall conditional on protocol and response activity]{DDoS recall conditional on protocol and response activity. The no-reply group combines 140 TCP and 72 UDP positives.}
+\label{fig:conditional}
+\end{figure}
+
+The most direct operational consequence is that a queue driven only by this cutoff would omit every UDP DDoS observation in the archived test. A lower cutoff could increase coverage and workload together. Selecting a UDP-specific threshold from these test results would reuse the test labels. The defensible next comparison is to fit any candidate thresholds on a development set, freeze them and measure per-protocol recall on a new holdout.
+
+Both models miss all 212 malicious no-reply observations. They also classify every benign no-reply observation as benign. The pattern warrants testing features that describe repeated one-way activity over time. A useful comparison would preserve the single-flow reference and add only past-window counts, keeping source identifiers outside the model input. The grouping key can be held by the collector and discarded before model evaluation.
+
+\subsection{The influence of zero-valued records}
+The largest feature group identified in the resampling study contains 6,798 observations. Its base vector is zero in every position. In the contract this means zero duration, zero packets and IP bytes in both directions, and a zero UDP flag. All 6,798 labels are benign. These observations therefore contribute true negatives to all three operating points. The data alone cannot establish whether they arose from exporter behaviour or a particular capture condition.
+
+A sensitivity calculation excludes this group from evaluation while retaining all predictions and thresholds. It leaves 14,213 observations, including 9,160 benign flows and the same 5,053 DDoS flows. It is an audit of denominator dependence. The primary results continue to use the full held-out population.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Sensitivity to excluding the all-zero group, without retraining}\label{tab:zeros}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}\toprule
+\textbf{Decision}&\textbf{Acc. all}&\textbf{Acc. reduced}&\textbf{FPR all}&\textbf{FPR reduced}\\\midrule
+Six inputs&.9748&.9628&.00608&.01059\\
+Ten inputs&.9693&.9545&.00526&.00917\\
+Review&.8889&.8358&.00038&.00066\\
+\bottomrule\end{tabularx}\end{table}
+
+Because this group contains only true negatives, removing it leaves $TP$, $FP$ and $FN$ unchanged. Positive-class $F_1$, recall and precision are consequently invariant. Accuracy and benign FPR change because both depend on the number of true negatives. This provides a concrete reason to retain the confusion counts and several complementary metrics in every defense slide.
+
+Before excluding a group in a future training protocol, the team should compare its original connection state, packet capture and exporter version. If the records represent a legitimate monitoring condition, deleting them could obscure a real observability problem. If they represent a conversion artifact, the correction should be applied consistently before partitioning a new study.

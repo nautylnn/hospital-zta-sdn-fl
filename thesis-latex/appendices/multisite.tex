@@ -1,0 +1,72 @@
+\chapter{Protocol for extending the evaluation}\label{app:extension}
+\section{Source registration and record accounting}
+This appendix specifies a proposed protocol. The values in its worked examples are synthetic. The measured concentration and projection results are reported separately in Section~\ref{sec:collisions}. No new dataset is required to reproduce the current report.
+
+A data owner should provide one source record per release before importing any flow. A new extraction from the same capture receives a new transformation identifier while retaining its parent. In a federated study the full registration record can remain local. A coordinator needs a compatible schema identifier, a statement of permitted use, aggregate counts and evidence that partition boundaries have been checked.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Minimum fields in a source registration record}\label{tab:register}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{4cm}YY@{}}\toprule
+\textbf{Field group}&\textbf{Content retained locally}&\textbf{Question answered at review}\\\midrule
+Origin & Publisher, release, retrieval date, usage conditions, digest. & Can the source be identified and used for this comparison?\\
+Derivation & Parent capture, extraction program, options and conversion revision. & Could two submissions represent the same sessions?\\
+Observation & Capture location, direction convention, byte layer and expiry rules. & Do counters represent compatible observations?\\
+Labels & Source category, event window, service scope, mapping revision. & What evidence supports each positive and negative assignment?\\
+Partition & Pseudonymous event group, client, split role and freeze date. & Can any held-out observation influence training?\\
+Retention & Permitted recipients, retention period and deletion responsibility. & Which materials can remain after evaluation?\\
+\bottomrule\end{tabularx}\end{table}
+
+At each site, count records in the unit used by that stage. Packet counts cannot be reconciled directly with flow counts. For one fixed export, assign each row exactly one disposition in a declared order. Let $N$ denote input rows and let $R$, $D$, $U$, $O$, $B$ and $P$ respectively denote invalid records, duplicate exports, unresolved labels, other classes, benign examples and designated positives. The accounting identity is
+\[
+ N=R+D+U+O+B+P .
+\]
+An unmatched total blocks admission until the curator explains it. Repeated legitimate sessions that happen to share a tuple remain distinguishable from duplicated exports. Removing all identical feature rows would change the implied traffic distribution.
+
+\section{Worked conformance examples}
+The following examples define expected arithmetic for a future meter. They deliberately omit users, addresses and payloads. The originator is the first observed sender for these examples only. The test fixtures assume complete observation and an explicitly declared direction. The tuple order is milliseconds, originator packets, responder packets, originator IP bytes, responder IP bytes and UDP indicator.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Synthetic input pairs for an adapter unit test}\label{tab:meterfixtures}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.25cm}YY@{}}\toprule
+\textbf{Case}&\textbf{Observed IP lengths and relative times}&\textbf{Expected result}\\\midrule
+Single UDP packet & One 86-byte originator packet at 0 ms. Confirmed complete observation. & $(0,1,0,86,0,1)$. No duration-based rate is defined without a separate convention.\\
+UDP exchange & 86 bytes at 0 ms and 142 in reply at 25 ms. & $(25,1,1,86,142,1)$. Reply ratio is one.\\
+TCP exchange & 60 bytes sent at 0 ms, 60 received at 8 ms, 52 sent at 10 ms. & $(10,2,1,112,60,0)$. Directional means are 56 and 60.\\
+Missing return capture & The monitor observes one direction and has no visibility into the other. & Mark incomplete. The observation cannot establish a genuine zero reply.\\
+Unsupported protocol & The parser identifies neither UDP nor TCP. & Count outside the binary contract and retain the reason.\\
+\bottomrule\end{tabularx}\end{table}
+
+In the TCP example, a duration of 0.010 seconds and a duration of 10,000 microseconds must both become 10 milliseconds. Flipping the two directions preserves the overall byte total but changes both directional means and the reply ratio. Testing only total volume would miss that defect.
+
+A boundary test should replay a permitted reference observation on both sides of the configured idle timeout. The manifest should state which observations remain one flow and which become two. A second test should cut a long exchange at the active timeout. If the live scorer sees only a prefix, the comparison model should receive the same prefix. A complete-flow evaluation cannot supply a latency claim for early detection.
+
+\section{Three-source evaluation schedule}
+Use source labels T, D and I for compatible releases of TON, CIC-DDoS2019 and CICIoT2023. These designations express intended roles only. If one fails the conformance tests, record the exclusion and run the eligible comparisons without filling the missing cells with results from a different experiment.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Prospective source-disjoint folds and validation restrictions}\label{tab:sourcefold}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{2cm}L{3cm}L{2.4cm}Y@{}}\toprule
+\textbf{Fold}&\textbf{Development}&\textbf{Test}&\textbf{Key comparison}\\\midrule
+1 & D and I & T & Can a model transfer back to a TON cohort untouched during future development?\\
+2 & T and I & D & Does UDP coverage survive a change in the event collection process?\\
+3 & T and D & I & How does detection change with a different IoT device population?\\
+\bottomrule\end{tabularx}\end{table}
+
+The existing TON evaluation has already informed design decisions. Fold 1 requires an untouched cohort for a confirmatory claim. Reusing the inspected rows would make that fold exploratory, even if no TON records entered the new training process. Each future development source should keep its own validation events. A coordinator can select one threshold by aggregating approved validation statistics without receiving the raw rows.
+
+\point{Record for each model pair.}
+Preserve the training manifest digest, optimizer, seed, local epochs, participation, completed rounds, model dimensions, threshold, bytes transferred and wall time. For the test result, retain confusion counts at the frozen threshold, positive support by protocol and reply status, total eligible events, and the count of events receiving at least one review. A result with missing denominator information cannot support a rate comparison.
+
+\point{Worked distinction between flow and event coverage.}
+Suppose event A contains 990 positive flows and event B contains ten. A hypothetical classifier recognizes every flow of A and none of B. Its flow recall is 99\%, yet its event coverage is only one half. If a different classifier recognizes at least one flow in both events, event coverage becomes complete even though the number of recognized flows might decrease. Both values should be reported alongside time to the first eligible observation.
+
+\section{Review before connecting a new model to the lab}
+An offline candidate should reach the laboratory in observation mode first. The application should log the model identifier and proposed decision while existing enforcement remains unchanged. A test operator can then reconcile each proposal with the intended resource, current binding and control client. The proposed release record below links the statistical tests to the functional evidence.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Proposed responsibilities and release evidence}\label{tab:releaseowner}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.35cm}YY@{}}\toprule
+\textbf{Review area}&\textbf{Evidence required}&\textbf{Reason to retain the previous model}\\\midrule
+Data and model & Event splits, mapping audit, paired scores and subgroup support. & A target influenced training or a required subgroup has no valid comparison.\\
+Network path & Matched reference counters, topology revision, gateway check and control endpoint. & Observed counters or attachment differ from those approved.\\
+Integration & Frozen model digest, application receipt, operator decision and switch readback. & Any stage cannot be linked to the approved observation.\\
+Joint release & Recovery evidence, service-owner review and agreed false alarm budget. & A neighbour loses service or recovery cannot be independently observed.\\
+\bottomrule\end{tabularx}\end{table}
+
+A successful model comparison and a successful policy test support different claims. Before changing the active model, reviewers should trace a benign example, a rejected proposal and an approved laboratory restriction through the same version of the system. Failure to link one stage is a reason to keep that candidate in observation mode. This preserves the educational value of the testbed while making the remaining deployment question explicit.

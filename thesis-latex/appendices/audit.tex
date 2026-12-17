@@ -1,0 +1,77 @@
+
+\chapter{Feature audit and extraction checks}\label{app:audit}
+The inventory below reorganizes Appendix A of the team's AI report \cite{phase}. Counts refer to raw input columns. Derived indicators and expanded categories are described separately. A slash in a grouped CIC name represents the alternatives given by that export. The names are an audit aid. A training program should use the exact column manifest from its fitted pipeline.
+
+\point{Target} Labels are used to define outcomes only. \textbf{Exclude} removes a group before modeling. \textbf{Offline} identifies candidates for the cleaned full representation, subject to training-fold filters. \textbf{Port} is retained only when testing the role of service ports or using the full representation. \textbf{Retain} marks a group that contributes to the restricted port-free input.
+
+\section{Edge-IIoTset}
+\begingroup\singlespacing
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.18}
+\begin{longtable}{@{}L{3.2cm}rL{11.2cm}@{}}
+\caption{Edge-IIoTset raw fields grouped by modeling decision}\\
+\toprule\textbf{Disposition}&\textbf{N}&\textbf{Raw fields or grouped export names}\\\midrule\endfirsthead
+\toprule\textbf{Disposition}&\textbf{N}&\textbf{Raw fields or grouped export names}\\\midrule\endhead
+\bottomrule\endfoot
+\textbf{Target}\newline Labels & 2 & Attack\_label, Attack\_type\\[4pt]
+\textbf{Exclude}\newline Identity and order & 14 & frame.\allowbreak{}time, ip.\allowbreak{}src\_host, ip.\allowbreak{}dst\_host, arp.\allowbreak{}src.\allowbreak{}proto\_ipv4, arp.\allowbreak{}dst.\allowbreak{}proto\_ipv4, icmp.\allowbreak{}checksum, icmp.\allowbreak{}seq\_le, icmp.\allowbreak{}transmit\_timestamp, tcp.\allowbreak{}ack, tcp.\allowbreak{}ack\_raw, tcp.\allowbreak{}checksum, tcp.\allowbreak{}seq, tcp.\allowbreak{}srcport, udp.\allowbreak{}stream\\[4pt]
+\textbf{Exclude}\newline Content and text & 10 & http.\allowbreak{}file\_data, http.\allowbreak{}request.\allowbreak{}uri.\allowbreak{}query, http.\allowbreak{}referer, http.\allowbreak{}request.\allowbreak{}full\_uri, tcp.\allowbreak{}options, tcp.\allowbreak{}payload, dns.\allowbreak{}qry.\allowbreak{}name, dns.\allowbreak{}qry.\allowbreak{}name.\allowbreak{}len, mqtt.\allowbreak{}msg, mqtt.\allowbreak{}topic\\[4pt]
+\textbf{Exclude}\newline Constants & 4 & icmp.\allowbreak{}unused, http.\allowbreak{}tls\_port, dns.\allowbreak{}qry.\allowbreak{}type, mqtt.\allowbreak{}msg\_decoded\_as\\[4pt]
+\textbf{Exclude}\newline Redundant exports & 4 & mqtt.\allowbreak{}conflag.\allowbreak{}cleansess, mqtt.\allowbreak{}conflags, mqtt.\allowbreak{}hdrflags, mqtt.\allowbreak{}ver\\[4pt]
+\textbf{Retain}\newline Transport flags and length & 8 & tcp.\allowbreak{}connection.\allowbreak{}fin, tcp.\allowbreak{}connection.\allowbreak{}rst, tcp.\allowbreak{}connection.\allowbreak{}syn, tcp.\allowbreak{}connection.\allowbreak{}synack, tcp.\allowbreak{}flags, tcp.\allowbreak{}flags.\allowbreak{}ack, tcp.\allowbreak{}len, udp.\allowbreak{}time\_delta\\[4pt]
+\textbf{Port}\newline Service context & 2 & tcp.\allowbreak{}dstport, udp.\allowbreak{}port\\[4pt]
+\textbf{Offline}\newline Protocol numerics & 15 & arp.\allowbreak{}opcode, arp.\allowbreak{}hw.\allowbreak{}size, http.\allowbreak{}content\_length, http.\allowbreak{}response, dns.\allowbreak{}qry.\allowbreak{}qu, dns.\allowbreak{}retransmission, dns.\allowbreak{}retransmit\_request, dns.\allowbreak{}retransmit\_request\_in, mqtt.\allowbreak{}len, mqtt.\allowbreak{}msgtype, mqtt.\allowbreak{}proto\_len, mqtt.\allowbreak{}topic\_len, mbtcp.\allowbreak{}len, mbtcp.\allowbreak{}trans\_id, mbtcp.\allowbreak{}unit\_id\\[4pt]
+\textbf{Offline}\newline Categorical fields & 4 & http.\allowbreak{}request.\allowbreak{}method, http.\allowbreak{}request.\allowbreak{}version, mqtt.\allowbreak{}conack.\allowbreak{}flags, mqtt.\allowbreak{}protoname\\[4pt]
+\midrule\textbf{Total}&\textbf{63}&Raw columns before recoding.\\
+\end{longtable}\endgroup
+The eight transport fields contribute to the eleven-field port-free representation together with three protocol indicators. Two service fields bring the restricted width to thirteen. The full width after transformation is 46. Treating every categorical input as one numeric column would give a different total.
+
+\point{Extraction check.} Compare derived protocol flags with decoded transport headers before discarding checksums. After canonicalizing text, tabulate the original string forms by class on a training sample. A difference in missing-value notation must not survive as a class indicator.
+\section{CICIDS2017}
+\begingroup\singlespacing
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.18}
+\begin{longtable}{@{}L{3.2cm}rL{11.2cm}@{}}
+\caption{CICIDS2017 raw fields grouped by modeling decision}\\
+\toprule\textbf{Disposition}&\textbf{N}&\textbf{Raw fields or grouped export names}\\\midrule\endfirsthead
+\toprule\textbf{Disposition}&\textbf{N}&\textbf{Raw fields or grouped export names}\\\midrule\endhead
+\bottomrule\endfoot
+\textbf{Target}\newline Label & 1 & Label\\[4pt]
+\textbf{Exclude}\newline Constants & 8 & Bwd PSH Flags, Bwd URG Flags, Fwd/\allowbreak{}Bwd Avg Bytes/\allowbreak{}Bulk (2), Fwd/\allowbreak{}Bwd Avg Packets/\allowbreak{}Bulk (2), Fwd/\allowbreak{}Bwd Avg Bulk Rate (2)\\[4pt]
+\textbf{Exclude}\newline Duplicate exports & 10 & SYN Flag Count, CWE Flag Count, ECE Flag Count, Avg Fwd Segment Size, Avg Bwd Segment Size, Fwd Header Length.\allowbreak{}1, Subflow Fwd/\allowbreak{}Bwd Packets (2), Subflow Fwd/\allowbreak{}Bwd Bytes (2)\\[4pt]
+\textbf{Retain}\newline Volume and size & 26 & Flow Duration, Total Fwd/\allowbreak{}Backward Packets (2), Total Length of Fwd/\allowbreak{}Bwd Packets (2), Fwd/\allowbreak{}Bwd Packet Length Max/\allowbreak{}Min/\allowbreak{}Mean/\allowbreak{}Std (8), Flow Bytes/\allowbreak{}s, Flow Packets/\allowbreak{}s, Fwd/\allowbreak{}Bwd Header Length (2), Fwd/\allowbreak{}Bwd Packets/\allowbreak{}s (2), Min/\allowbreak{}Max Packet Length (2), Packet Length Mean/\allowbreak{}Std/\allowbreak{}Variance (3), Down/\allowbreak{}Up Ratio, Average Packet Size\\[4pt]
+\textbf{Retain}\newline Arrival intervals & 14 & Flow IAT Mean/\allowbreak{}Std/\allowbreak{}Max/\allowbreak{}Min (4), Fwd IAT Total/\allowbreak{}Mean/\allowbreak{}Std/\allowbreak{}Max/\allowbreak{}Min (5), Bwd IAT Total/\allowbreak{}Mean/\allowbreak{}Std/\allowbreak{}Max/\allowbreak{}Min (5)\\[4pt]
+\textbf{Retain}\newline Flag counters & 7 & Fwd PSH Flags, Fwd URG Flags, FIN Flag Count, RST Flag Count, PSH Flag Count, ACK Flag Count, URG Flag Count\\[4pt]
+\textbf{Port}\newline Destination & 1 & Destination Port\\[4pt]
+\textbf{Offline}\newline Parser state & 12 & Active Mean/\allowbreak{}Std/\allowbreak{}Max/\allowbreak{}Min (4), Idle Mean/\allowbreak{}Std/\allowbreak{}Max/\allowbreak{}Min (4), Init\_Win\_bytes\_forward, Init\_Win\_bytes\_backward, act\_data\_pkt\_fwd, min\_seg\_size\_forward\\[4pt]
+\midrule\textbf{Total}&\textbf{79}&Raw columns before recoding.\\
+\end{longtable}\endgroup
+The retained transport groups contribute $26+14+7=47$ fields. The destination port raises the restricted count to 48. Twelve offline fields and two derived missingness indicators give the reported full width of 62. Missingness indicators are derived values and are excluded from the count of 79 raw fields.
+
+\point{Extraction check.} For a known connection, recompute the inter-arrival mean from ordered timestamps and compare it with the forward and backward series separately. Inspect zero duration before forming rates. Duplicate exports and constant flags should be checked again if the exporter version changes.
+\section{TON\_IoT}
+\begingroup\singlespacing
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.18}
+\begin{longtable}{@{}L{3.2cm}rL{11.2cm}@{}}
+\caption{TON\_IoT raw fields grouped by modeling decision}\\
+\toprule\textbf{Disposition}&\textbf{N}&\textbf{Raw fields or grouped export names}\\\midrule\endfirsthead
+\toprule\textbf{Disposition}&\textbf{N}&\textbf{Raw fields or grouped export names}\\\midrule\endhead
+\bottomrule\endfoot
+\textbf{Target}\newline Labels & 2 & label, type\\[4pt]
+\textbf{Exclude}\newline Identity & 3 & src\_ip, dst\_ip, src\_port\\[4pt]
+\textbf{Exclude}\newline Sparse or specific & 17 & dns\_query, ssl\_version, ssl\_cipher, ssl\_resumed, ssl\_established, ssl\_subject, ssl\_issuer, http\_trans\_depth, http\_method, http\_uri, http\_version, http\_user\_agent, http\_orig\_mime\_types, http\_resp\_mime\_types, weird\_name, weird\_addl, weird\_notice\\[4pt]
+\textbf{Retain}\newline Direction and volume & 7 & duration, src\_bytes, dst\_bytes, src\_pkts, src\_ip\_bytes, dst\_pkts, dst\_ip\_bytes\\[4pt]
+\textbf{Port}\newline Destination & 1 & dst\_port\\[4pt]
+\textbf{Retain}\newline State and protocol & 2 & proto, conn\_state\\[4pt]
+\textbf{Offline}\newline Service fields & 12 & missed\_bytes, dns\_qclass, dns\_qtype, dns\_rcode, http\_request\_body\_len, http\_response\_body\_len, http\_status\_code, service, dns\_AA, dns\_RD, dns\_RA, dns\_rejected\\[4pt]
+\midrule\textbf{Total}&\textbf{44}&Raw columns before recoding.\\
+\end{longtable}\endgroup
+Seven directional quantities and fifteen encoded columns from protocol and connection state produce 22 port-free inputs. The destination port brings the total to 23. The network export contains 44 raw fields and the cleaned offline representation contains 46 transformed fields.
+
+\point{Extraction check.} Distinguish payload bytes from IP-level bytes by comparing a short connection with a known packet count. A sample with empty payload can still have positive IP byte counts. The integration contract uses the latter. Its six or ten fields cannot be substituted directly for this benchmark's 22-field representation.
+
+\section{Acceptance of a new feature export}
+Two checks should precede an attempt to reuse a model with a new parser. First, construct a named record with unequal counters in the two directions. Reverse the endpoints and confirm that the directed field pairs exchange positions consistently. Counters for aggregate duration should remain invariant under this check, given the same flow boundaries.
+
+Second, preserve an explicit missing-value mask while preparing the audit. A missing duration, a zero duration measured at limited resolution and a record with no packets are distinct source conditions. The integration model can map several of them to the same transformed input. Once that happens the classifier cannot recover their original semantics.
+
+\point{Required record.} Save the exporter version, time unit, direction rule, timeout values, byte definition and the exact ordered list of output columns. Include one representative example of each accepted condition and the expected rejection reason for incomplete observations. A matching column count alone is insufficient to approve a schema.
+

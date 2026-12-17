@@ -1,58 +1,46 @@
-# HCMUT Graduation Thesis -- LaTeX Source (English-Taught Program)
+# HCMUT graduation thesis
 
-This directory contains the LaTeX source for the graduation thesis of the High-Quality / English-Taught Program (OISP -- Faculty of Computer Science and Engineering, HCMUT -- VNU-HCM):
+The English manuscript is in `main.tex`. The review copy is `main.pdf`. Start with [REVIEW_VI.md](REVIEW_VI.md) for the evidence status, pending confirmations and page guide. The case study is a hospital network. The registered Vietnamese title is in the draft assignment.
 
-> **Design and Implementation of a Federated Learning-Based Intrusion Detection and Prevention System with Zero Trust Architecture and SDN for Hospital Networks**
+## Rebuild the report
 
-## Directory Structure
-
-```text
-thesis-latex/
-├── main.tex                              # Root document driver
-├── hcmut-thesis.cls                      # HCMUT English thesis class (cover frames, spacing, headers)
-├── references.bib                        # Verified BibTeX database (13 entries)
-├── graphics/
-│   ├── hcmut.png                         # University emblem
-│   └── architecture-overview.png         # Overall FL-IDS + ZTA-SDN architecture diagram
-├── frontmatter/
-│   ├── 01_thesis_mission.tex             # Graduation Thesis Task Assignment
-│   ├── 02_declaration.tex                # Declaration of Authorship
-│   ├── 03_acknowledgments.tex            # Acknowledgments
-│   ├── 04_abstract_en.tex                # English Abstract
-│   ├── 05_tom_tat_vi.tex                 # Vietnamese Tóm tắt (bilingual requirement)
-│   └── 06_acronyms.tex                   # List of Abbreviations and Acronyms
-└── chapters/
-    ├── ch1_introduction.tex              # Chapter 1 (complete draft)
-    ├── ch2_theoretical_background.tex    # Chapter 2 outline + [TODO] markers
-    ├── ch3_fl_ids.tex                    # Chapter 3 outline + [TODO] markers
-    ├── ch4_zta_sdn_integration.tex       # Chapter 4 outline + [TODO] markers
-    ├── ch5_experiments_evaluation.tex    # Chapter 5 outline + [TODO] markers
-    └── ch6_conclusion.tex                # Chapter 6 outline + [TODO] markers
-```
-
-## Build Instructions
-
-From inside `thesis-latex/`, run the standard 4-pass `pdflatex` + `bibtex` sequence (tested with MiKTeX / TeX Live):
+Run the following in the directory containing this README with XeLaTeX, BibTeX, IEEEtran, TikZ, Times New Roman, Arial and Consolas available. Use a local working copy for changes. No Python or training files are required to compile.
 
 ```powershell
-pdflatex -interaction=nonstopmode main.tex
+xelatex -halt-on-error -interaction=nonstopmode main.tex
 bibtex main
-pdflatex -interaction=nonstopmode main.tex
-pdflatex -interaction=nonstopmode main.tex
+xelatex -halt-on-error -interaction=nonstopmode main.tex
+xelatex -halt-on-error -interaction=nonstopmode main.tex
 ```
 
-Or use `latexmk`:
+Repeat XeLaTeX after a page-number change if the log requests another pass. Keep both bibliography databases. Use XeLaTeX for Vietnamese Unicode, font selection and the optional signed form. Place a scan named `signed-mission.pdf` next to `main.tex` to replace the draft assignment automatically. Verify every inserted page before distributing a signed copy. Keep private signature scans out of any public repository.
+
+- `metadata.tex` contains the cover fields. Check names and IDs in the cover, assignment, declaration and contributions together.
+- `chapters/ch*.tex` are the six main chapters. Files such as `zta_analysis.tex`, `sdn_analysis.tex`, `ambiguity.tex`, `verification.tex` and `dataset_extension.tex` are included at their respective discussion points.
+- `appendices/` contains the source-field inventory, reproducibility record, deployment tests and prospective transfer study.
+- `graphics/` contains the university logo and 20 vector PDF figures. See [the figure atlas](figure-atlas.pdf) and [the evidence guide](evidence/REVIEW_EVIDENCE_VI.md). Regenerate the individual figures with `python graphics/draw_figures.py` on Windows using ReportLab 4.4.10, Arial and Consolas. The program uses frozen counts, report tables and analysis outputs. Keep the PDF figures when compiling. The atlas is a snapshot.
+- `analysis/pipeline_note.tex` is a manuscript input. Keep it when copying the source tree.
+
+## Reproduce the additional checks
+
+These checks need external inputs. The manuscript package contains aggregate results and analysis programs, with no raw captures, trained models, production credentials or live control access. Use the trusted, reviewed integration checkout at be0cea1. The application and scoring checks load its Python modules. The forwarding check extracts the helper's plan builders. Inspect any changed code before running it.
+
+Use CPython 3.12 in an isolated environment with the dependencies in `analysis/requirements.txt`. In PowerShell, with the review directory as the current location, set the two paths to the archived run and integration checkout.
 
 ```powershell
-latexmk -pdf -interaction=nonstopmode main.tex
+$run = 'D:\HospitalLab\runs\integrated-20261214'
+$implementation = 'D:\HCMUT\Year 4 Semester 1\DATN - Phase 1\Iac_Pipeline\hospital-integrated'
+python -B analysis/recheck.py $run
+python -B analysis/ambiguity.py $run
+python -B analysis/score_profile.py $run $implementation
+python -B analysis/check_portal.py $implementation
+python -B analysis/check_policy.py $implementation
 ```
 
-## Editing Notes for Team Members
+Compare standard output with each matching JSON file. A timing distribution varies between measurements. Do not overwrite the archived profile when repeating the test. The portal test uses temporary lab credentials, a temporary database and a simulated sink. No switch is configured. The policy interpreter evaluates candidate additions in isolation and does not execute a network command.
 
-1. **Citations:** Only cite verified keys defined in `references.bib`. Never write `@article` inside `%` comments in `references.bib` because BibTeX parses `@` inside comments as entry headers.
-2. **Code spans:** Use `\texttt{...}` in `.tex` files rather than Markdown backticks.
-3. **Vietnamese Proper Names & `05_tom_tat_vi.tex`:** `hcmut-thesis.cls` keeps `vntex` and `T5` encoding active while overriding LaTeX structural labels (`Chapter`, `Table of Contents`, `List of Figures`, `References`) to English.
-4. **Placeholder items to update before final submission:**
-   - Exact assignment/submission dates in `frontmatter/01_thesis_mission.tex`
-   - VLAN Server label alignment in `graphics/architecture-overview.png` (`201` -> `210` if diagram is regenerated)
-   - `[TODO]` sections and experimental metrics in `chapters/ch2_*.tex` through `chapters/ch6_*.tex`
+The one-time conversion utility `analysis/feature_tables.py` writes `appendices/audit.tex` from the matching internal `Phase1_AI_Report.md` appendix. It is unnecessary for building or reviewing the frozen report. Run it only in a separate copy if regenerating the inventory.
+
+## Evidence versions
+
+The campus repository at a870d74, the separate integration checkout at be0cea1, the internal AI report and the archived run integrated-20261214 are different evidence sources. The benchmark tables are attributed to the team report. The independent verification recomputes decisions from exported models without retraining. The new data sources in Chapter 6 and Appendix D are proposals.

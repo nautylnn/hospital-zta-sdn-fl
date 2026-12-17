@@ -1,0 +1,14 @@
+\section{What must cross each boundary?}
+The architecture distinguishes data needed for classification, data needed to locate a device and data needed to establish a human entitlement. The same team can operate all three components in the laboratory. Maintaining their separate contracts still has value because it identifies which information could be withheld from a future participant.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Minimum information for each decision in the proposed deployment}\label{tab:minimal}\renewcommand\arraystretch{1.24}\begin{tabularx}{\linewidth}{@{}L{3.0cm}YY@{}}\toprule
+\textbf{Recipient}&\textbf{Required information}&\textbf{Information outside its role}\\\midrule
+Local classifier & Ordered numeric features and the current transform & User name, directory group and source address.\\
+Aggregator & Model update, participant identity and accepted sample count & Individual print jobs and raw clinical payloads.\\
+Policy engine & Subject entitlement, endpoint binding, evidence age and relevant score & User password and unrelated packet contents.\\
+Switch helper & Verified target, permitted profile and bounded lifetime & Person's name, report contents and training data.\\
+\bottomrule\end{tabularx}\end{table}
+
+The table describes a minimization objective. The demonstration alert currently carries a feature summary in addition to its score and binding. Operators may need that summary to diagnose a disputed action. Retaining it for every request, however, gives the policy service a separate collection of network observations. A deployment review should specify which fields are necessary, how long they remain available and who can retrieve them.
+
+The same distinction applies to updates. A sender can be authorized to participate and still contribute low-quality training data. A correctly authenticated update can contain non-finite values, an unexpected shape or a sample count inconsistent with the agreed allocation. The receiver should validate these properties before aggregation and keep an audit of rejected rounds. Such checks establish structural validity only. They cannot prove that a well-formed update is statistically trustworthy.

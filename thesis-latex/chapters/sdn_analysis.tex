@@ -1,0 +1,99 @@
+\section{Designing a verifiable forwarding policy}\label{sec:sdnproof}
+\subsection{Choosing the unit of control}
+The original campus OpenFlow proposal gave researchers a way to experiment with forwarding while sharing a physical infrastructure \cite{campusflow}. The subsequent SDN literature distinguishes device abstractions, control services and the applications that express policy \cite{survey}. A useful test of this distinction in the present project is to ask what actually changes when the print policy changes.
+
+If the department removes printing rights from one lecturer, the gateway can refuse a new job immediately after the relevant entitlement expires or is revoked. Moving that lecturer to another VLAN would affect every application on the endpoint. Conversely, if the endpoint sends traffic to an unauthorized neighbour, changing the lecturer's print permission cannot prevent the frames reaching that neighbour. The SDN application has to reason about a path. The gateway has to reason about an operation. Both may act on the same machine for different reasons.
+
+Enterprise network guidance discusses how segmentation, identity and access mechanisms interact across network boundaries \cite{sp215}. For the small laboratory the minimum useful control unit is a single observed attachment on a dedicated access bridge. This choice makes a restriction reversible and its effect observable. It requires an unusually strong assumption for a campus network. A switch port occupied by an access point, a shared phone and computer, or a downstream unmanaged switch may represent several users. A correct decision about one host could still disrupt all of them.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Scope of a change and the evidence needed to authorize it}\label{tab:scopechanges}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.25cm}YY@{}}\toprule
+\textbf{Intent}&\textbf{Authority and scope}&\textbf{Acceptance observation}\\\midrule
+Remove print access & Resource owner updates an entitlement for one subject. & A new job fails while access to an unrelated service still succeeds.\\
+Separate two clients & Network owner controls the permitted paths of an access segment. & Each client can reach the gateway. Neither can directly deliver the tested peer traffic.\\
+Contain one endpoint & Security operator confirms the current attachment and its permitted duration. & Both directions for that endpoint stop. A control endpoint continues to work.\\
+Change gateway binding & Network owner coordinates topology and forwarding revisions. & Both access segments resolve the intended gateway. The previous binding loses authority.\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Three different representations of one bridge}
+A desired configuration names a switch and its expected ports. A running bridge has a datapath identifier, interfaces and current port numbers. A forwarding table contains matches and instructions that direct frames. These structures change at different rates. A version-control commit fixes only the first representation.
+
+OVSDB defines a protocol for managing database state \cite{ovsdb}. The Open vSwitch schema describes relationships between bridges, ports, interfaces and controller configuration \cite{ovstable}. OpenFlow supplies the vocabulary for forwarding instructions \cite{ofspec}. The distinction matters after a virtual machine is recreated. An interface can have the expected descriptive name while its assigned OpenFlow port differs from a previous observation. Reusing a cached port number in that situation can make a syntactically valid operation affect the wrong machine.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/sdnproof.pdf}
+\caption[Evidence chain proposed for a switch revision]{Evidence chain proposed for a switch revision. A readback and a service check answer different questions.}
+\label{fig:sdnproof}
+\end{figure}
+
+A successful write to the configuration database establishes that a transaction was accepted under the applicable database conditions. Forwarding still depends on the running switch and its active rules. A count of installed flows is stronger evidence for this second question, but two different rule sets can have identical counts. A meaningful receipt should retain the expected and observed match, priority, action and lifetime after normalization. The final observation is whether the intended service works for the right endpoint.
+
+The thesis uses a small policy service and a constrained bridge helper. They implement selected control functions of an SDN application. The experiment does not establish a general controller with continuous topology discovery, distributed leader election, automatic path computation or support for arbitrary vendor devices. Such features require independent tests, especially when management traffic shares the data path being changed.
+
+\subsection{An invariant for the compact topology}
+Let $E_s$ be the set of known access endpoints on switch $s$, and $g_s$ its gateway. For each $e\in E_s$, define $B_s(e)$ as a tuple containing the ingress port, Ethernet address and IPv4 address expected at that attachment. Assume a dedicated bridge, distinct bindings, an untagged access segment and the supported exchange types. Let $F_s(x)$ return the output port or the drop symbol $\bot$ for a frame $x$. The intended isolated state has three properties.
+
+\begin{enumerate}
+\item A valid exchange between $e$ and $g_s$ produces the corresponding output toward the other party.
+\item For $e_i\ne e_j$, a direct exchange from $e_i$ to $e_j$ has $F_s(x)=\bot$.
+\item A frame with no applicable permit has $F_s(x)=\bot$.
+\end{enumerate}
+
+For a temporary restriction on $e_k$, let $T_k$ contain frames entering on its port or addressed to its Ethernet address. The design objective for a single target is
+\[
+F'_s(x)=
+\begin{cases}
+\bot & x\in T_k,\\
+F_s(x) & x\notin T_k .
+\end{cases}
+\]
+The second line is just as important as the first. A switch that drops every packet would pass a test checking only the selected target. Testing an independent endpoint turns overblocking into an observable failure.
+
+The formalization also exposes a boundary. A frame sent to a broadcast Ethernet address is outside the destination-address test for a single endpoint. Whether any copy reaches that endpoint depends on the remaining rules and output actions. A broad statement about full isolation therefore needs explicit tests for broadcast delivery, group traffic, return paths and any additional tables. The finite checks in Section~\ref{sec:verification} cover a deliberately narrower set.
+
+\subsection{From address resolution to application access}
+Consider a workstation opening the print portal after its neighbour cache has expired. A first IPv4 packet may require an address-resolution exchange. A successful IPv4 trace using a preselected destination MAC gives little information about this first step. A deployment experiment should start with both a warm cache and a fresh endpoint. The first records steady-state forwarding. The second exposes how the endpoint learns the gateway address and whether the return message follows a permitted path.
+
+The distinction between the next hop and the ultimate destination is equally important. An off-subnet packet may carry the gateway's Ethernet address and the remote server's IPv4 address. A rule that requires the gateway address at both layers is narrower. A permitted packet to the gateway itself establishes no route to an arbitrary server behind it. Placing the resource proxy at the permitted address makes the narrow design practical. Moving the proxy into a different subnet requires a new path analysis.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Additional exchanges required before extending the access bridge}\label{tab:layerchecks}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.05cm}YY@{}}\toprule
+\textbf{Exchange}&\textbf{Why a unicast probe is insufficient}&\textbf{Proposed acceptance evidence}\\\midrule
+Initial ARP & A client may need a broadcast request before it can use unicast. & Capture request, gateway response and first valid application packet.\\
+Address leasing & A newly attached client can lack the address assumed in a fixed binding. & Demonstrate the lease path and the binding update before admission.\\
+IPv6 discovery & Address resolution and router discovery use a different protocol family. & Declare support or intentional exclusion and verify the resulting reachability.\\
+DNS and time & A gateway can respond while the identity exchange fails on naming or clock errors. & Resolve approved names and compare clock offset with the verifier's tolerance.\\
+Remote backend & The IP destination can differ from the Ethernet next hop. & Verify that only the proxy can submit a job to the backend.\\
+\bottomrule\end{tabularx}\end{table}
+
+Open vSwitch documents how VLAN handling depends on the forwarding path and how explicit actions relate to normal switching \cite{ovsdesign}. A port label in the database alone is a weak basis for predicting the result of explicit output instructions. The review topology therefore benefits from an explicit untagged condition. A later tagged uplink must identify where tags are introduced, which identifiers are accepted and where they are removed. Tests must observe both ingress and egress frames.
+
+\section{Consistency during policy changes}
+\subsection{Why two correct configurations can fail during an update}
+Suppose revision $r$ routes portal requests toward gateway $g_1$ and revision $r+1$ routes them toward $g_2$. Both steady states could satisfy the resource policy. If an access switch changes first while the upstream path still admits only $g_1$, a newly arriving request can fail between two successful validation runs. If both paths remain active too long, a revoked route may stay usable beyond the intended deadline.
+
+Consistent network update research distinguishes properties of individual packets from those of longer exchanges \cite{update}. A packet can follow a complete valid path while successive packets of a session reach different stateful gateways. A print workflow spanning a challenge, a confirmation and a backend acknowledgement needs a stronger application-level property. Either all stages refer to the same pending job and policy context, or the gateway rejects the confirmation and requests a new decision.
+
+The reviewed helper uses the bundle operation of the installed Open vSwitch tooling with an OpenFlow 1.3 selection. The exact negotiation and extension support must be checked on the intended implementation \cite{ofctl,ofspec}. This use of a local tool does not establish bundle portability across all 1.3 switches. Even a successfully applied atomic update on one bridge leaves a separate synchronization problem across bridges.
+
+\subsection{A recovery plan for two switches}
+A useful deployment record includes the previously observed revision on each device, the proposed revision, the plan digest and an expiry time for approval. The coordinator should stop if a live binding differs from the one approved during review. For a planned migration, the old path should remain valid until the replacement is ready, provided the old path still satisfies the security policy. Urgent revocations require a different choice because restoring an obsolete permit could recreate the exposure.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Proposed decisions for a two-bridge deployment of revision $r+1$}\label{tab:partial}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{2.7cm}L{2.7cm}Y@{}}\toprule
+\textbf{Observed A}&\textbf{Observed B}&\textbf{Coordinator decision}\\\midrule
+$r$ & $r$ & Validate both identities and current bindings. Retain the last known working state.\\
+$r+1$ & $r$ & Record a partial update. Evaluate the mixed state against mandatory isolation and service checks.\\
+$r+1$ & Unknown & Suspend new changes. Read B through its independent management path before retrying.\\
+$r+1$ & $r+1$ & Compare normalized rules and test both a required path and a prohibited path per bridge.\\
+Unexpected & Any & Stop automated reconciliation until ownership and the current state are known.\\
+\bottomrule\end{tabularx}\end{table}
+
+The response timer adds a second kind of state. Replacing a baseline while a restriction is active must preserve its remaining lifetime where policy requires it. Silently removing the restriction releases a device too early. Reissuing the full interval on every synchronization can extend it indefinitely. A coordinator can retain the approved absolute expiry, compute the remaining duration just before issuing a change, and require a new decision when that deadline passes. This is a proposed cross-revision property and remains unmeasured in the present prototype.
+
+\subsection{What to verify continuously}
+VeriFlow demonstrates the value of testing network-wide invariants as rules change \cite{veriflow}. For a small dedicated bridge the team can begin with an explicit set of representative exchanges. Its advantage is that reviewers can read each expected outcome. Its limitation is that omitted header classes and unseen intermediate states receive no coverage.
+
+A subsequent verifier could partition the relevant header space by the actual rule conditions, include the reachable outputs of every bridge and follow paths through gateways. Changes that introduce a new path to a protected resource should require review even if all existing positive tests still pass. The minimum evidence for each rejected change is a counterexample giving the revision, source class, expected boundary and unexpected output. This also helps distinguish a policy defect from an inaccurate inventory.
+
+Finally, control-plane availability deserves its own measurement. A switch can keep existing forwarding entries while the application that approves new decisions is unavailable. A resource gateway can refuse new jobs even when the network remains healthy. Measuring only switch uptime would miss the latter outage. The next deployment should report separate intervals for forwarding continuity, successful authorized submissions and the ability to issue or withdraw a restriction.

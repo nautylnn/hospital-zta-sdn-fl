@@ -1,0 +1,107 @@
+{
+  "helper_sha256": "fcda523e63bee5caba36b16b406af624d1309593bc51bf5242075f1bfb38e0ba",
+  "states": [
+    {
+      "switch": "OVS-A",
+      "state": "isolated",
+      "rules": 9,
+      "cases": 44,
+      "allowed": 8,
+      "groups": {
+        "gateway": 8,
+        "tagged": 8,
+        "wrong_source_mac": 8,
+        "unexpected_port": 8,
+        "wrong_ip": 8,
+        "peer": 4
+      }
+    },
+    {
+      "switch": "OVS-A",
+      "state": "hold",
+      "rules": 1,
+      "cases": 44,
+      "allowed": 0,
+      "groups": {
+        "gateway": 8,
+        "tagged": 8,
+        "wrong_source_mac": 8,
+        "unexpected_port": 8,
+        "wrong_ip": 8,
+        "peer": 4
+      }
+    },
+    {
+      "switch": "OVS-A",
+      "state": "restricted-1",
+      "rules": 11,
+      "cases": 44,
+      "allowed": 4,
+      "groups": {
+        "gateway": 8,
+        "tagged": 8,
+        "wrong_source_mac": 8,
+        "unexpected_port": 8,
+        "wrong_ip": 8,
+        "peer": 4
+      }
+    },
+    {
+      "switch": "OVS-A",
+      "state": "restricted-2",
+      "rules": 11,
+      "cases": 44,
+      "allowed": 4,
+      "groups": {
+        "gateway": 8,
+        "tagged": 8,
+        "wrong_source_mac": 8,
+        "unexpected_port": 8,
+        "wrong_ip": 8,
+        "peer": 4
+      }
+    },
+    {
+      "switch": "OVS-B",
+      "state": "isolated",
+      "rules": 5,
+      "cases": 20,
+      "allowed": 4,
+      "groups": {
+        "gateway": 4,
+        "tagged": 4,
+        "wrong_source_mac": 4,
+        "unexpected_port": 4,
+        "wrong_ip": 4
+      }
+    },
+    {
+      "switch": "OVS-B",
+      "state": "hold",
+      "rules": 1,
+      "cases": 20,
+      "allowed": 0,
+      "groups": {
+        "gateway": 4,
+        "tagged": 4,
+        "wrong_source_mac": 4,
+        "unexpected_port": 4,
+        "wrong_ip": 4
+      }
+    },
+    {
+      "switch": "OVS-B",
+      "state": "restricted-1",
+      "rules": 7,
+      "cases": 20,
+      "allowed": 0,
+      "groups": {
+        "gateway": 4,
+        "tagged": 4,
+        "wrong_source_mac": 4,
+        "unexpected_port": 4,
+        "wrong_ip": 4
+      }
+    }
+  ]
+}

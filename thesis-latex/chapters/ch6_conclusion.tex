@@ -1,20 +1,56 @@
-\chapter{Conclusion and Future Work}
-\label{ch:conclusion}
+\chapter{Conclusions and next experiments}\label{ch:end}
+\section{Findings}
+The project began with a user who could reach a service but lacked permission to use it. It ends with a second case in which an authorized user's endpoint may require a temporary restriction. The two cases share a gateway and a switch. The evidence needed to resolve them is different.
 
-% [TODO - Chapter Owner: Lead & Full Team]
-% Finalize after Chapter 5 results are collected.
+The protected printing exercise demonstrates how a resource request can be separated from initial authentication. The local gateway refuses a verified student and permits an eligible lecturer. In the network exercise a proposed restriction passes through an operator before the policy helper installs a time-limited change. The tested control endpoint retains its gateway path. These results make a specific, testable statement about a local laboratory implementation.
 
-\section{Summary of Achievements}
-\label{sec:summary_achievements}
-% Summarize completed deliverables across Step 1 (IaC hospital network), Step 2 (ZTA-SDN),
-% and Step 3 (FL-IDS), referencing verified measurements from Chapter 5.
+The data analysis shows why the detector requires a similarly explicit boundary. Removing service ports from a restricted hybrid representation costs 0.0295 macro-$F_1$ on packet-oriented Edge-IIoTset and 0.0010 on CICIDS2017. The difference warrants retaining corpus-specific evaluations and testing a common flow extractor before comparing sites.
 
-\section{Limitations}
-\label{sec:limitations}
-% Discuss virtualized testbed constraints vs. physical medical IoMT hardware, encrypted TLS
-% payload visibility boundaries, and federated poisoning resilience gaps.
+On the grouped TON test, the six-field federated model correctly classifies 20,482 of 21,011 observations. Its accuracy of 97.48\% exceeds the project's nominal 95\% accuracy target on this split. Its DDoS recall is 91.45\% and positive-class $F_1$ is 94.59\%. The centralized six-field MLP achieves higher positive-class $F_1$. A claim of detection above 95\% without naming the metric would obscure this difference.
 
-\section{Future Directions}
-\label{sec:future_work}
-% Outline differential privacy / secure aggregation for FL updates, Byzantine-robust
-% aggregation, encrypted traffic behavioral fingerprinting, and hardware P4/SDN offload.
+At the stricter review point, the ten-field detector proposes 2,725 of 5,053 DDoS observations and includes six benign observations. All of the reviewed positives use TCP. No UDP DDoS observation reaches this cutoff, and both detectors miss all 212 DDoS observations with no recorded reply. The retained fraction is too low to use the review queue alone as a measure of detection coverage. The architecture should preserve evidence below the review threshold for correlation and investigation.
+
+\section{What the prototype establishes}
+\begin{table}[!htbp]\centering\singlespacing\caption{Status of the research objectives at the evidence cutoff}\label{tab:limits}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.6cm}YY@{}}\toprule
+\textbf{Objective}&\textbf{Established}&\textbf{Open question}\\\midrule
+Data preparation & Separate scoped benchmarks and grouped TON partitions. & How do the results change under a common packet-to-flow parser?\\
+Federated training & Two working three-process FedAvg models with independently checked test scores. & What happens with separate owners, delayed clients and independent sites?\\
+Resource policy & Local proof, role and replay checks. & Can institutional accounts and a real backend enforce the same policy?\\
+Network actuation & Selective dummy-port traces, receipts and recovery. & Does the same behaviour hold under live traffic and failure?\\
+System performance & Parameter-volume estimates and a repeatable measurement design. & What latency and bandwidth does the deployed system incur?\\
+\bottomrule\end{tabularx}\end{table}
+
+The study contributes an explicit interface between the detector and the operator. The scorer describes the traffic. The policy service determines whether the current binding and event age justify a proposal. The enforcement helper restricts what an approved request can change. This separation gives reviewers a way to locate a failure. A missed flow points toward the observation or classifier. A correct alert for the wrong port points toward the inventory or binding. A correct rule with an interrupted neighbour points toward the enforcement scope.
+
+\section{Limits that affect deployment}
+The largest limitation is the gap between the measurement unit and the action unit. A flow carries a class label in the dataset. A real intervention affects an endpoint and potentially many other sessions. A design that counts only flow-level false positives can underestimate the cost of interrupting a shared device. The next evaluation should measure the fraction of benign endpoints affected per hour and the duration of their interruption.
+
+A second limitation concerns the origins of the training data. Three subprocesses give separate optimization contexts. They share one administrative machine and one public data source. Neither a network confidentiality boundary nor an independent institutional distribution follows from this arrangement. The bootstrap sensitivity analysis concerns the observed feature groups and cannot remove these limitations.
+
+A third limitation is the relationship between the campus configuration and the compact proof of concept. The Cisco control plane, the programmable bridges and the identity gateway have different deployment assumptions. Their independent success does not prove that they coexist correctly. A topology with all three attached should be verified with an explicit address, routing and management plan.
+
+\section{Proposed next phase}
+The following plan adapts the fourteen-week work packages in the AI study \cite{phase}. Each stage ends in a reviewable artifact. A later stage can use the last validated artifact if a new candidate fails a gate.
+
+\subsection{Weeks 1--3. Establish a common observation}
+Hào and Trường should freeze a schema for direction, time units, byte accounting, missing values and flow termination. Toàn should provide isolated mirror and reference capture points. A small set of authorized, non-clinical example sessions should include a reply, no reply, a short control exchange and a long transfer. The exit artifact is a matched table of expected and observed counters with discrepancies explained. If the time or byte interpretation remains ambiguous, retain the offline evaluation and defer claims about live inference.
+
+\subsection{Weeks 4--7. Compare independent clients}
+The first distributed run should reproduce the small MLP on separate workers while preserving the current groups. The next comparison should introduce a host-disjoint or time-disjoint split and repeat the trial across predeclared seeds. A local-only reference for each participating site is necessary to answer whether the global model helps the least represented zone. The global result alone cannot answer this question.
+
+A subsequent experiment can vary heterogeneity through a semantic partition and Dirichlet allocations with concentration parameters 0.5 and 0.1, as proposed in the Day 11 guide. Record label histograms before each run. Compare FedAvg with FedProx at equivalent communication budgets. The exit artifact is a per-client learning curve with examples processed, elapsed time, participation and transfer volume.
+
+\subsection{Weeks 8--10. Calibrate scores and profile the edge}
+Use a separate calibration subset or a nested validation procedure. Compare the raw score with temperature scaling and an affine mapping of logits. Report reliability bins with their sample counts and a proper scoring rule alongside macro-$F_1$. Select a review threshold subject to an explicit false alarm budget and document what happens if no threshold satisfies it.
+
+Profile one reference CPU before pursuing quantization. Record model load time, warm and cold inference, memory use and the cost of parsing a record. Compare the numerical and operational decisions before and after conversion. A changed decision close to the review boundary deserves inspection even when the overall mean score error is small.
+
+\subsection{Weeks 11--14. Verify the complete transaction}
+On the EVE-NG testbed, connect a synthetic endpoint and an unaffected neighbour to a named switch. Reproduce the application tests and capture the initial state. Feed approved prerecorded observations through the sensor adapter. Record one operator rejection and one approved time-limited restriction. Verify forwarding in both directions and service recovery with independent clients. The evidence should include a common request identifier across redacted application logs, policy state and switch receipts.
+
+A final comparison should separate the observation window from transport, policy, operator and enforcement time. The principal release criterion is correct scope. A faster response that interrupts the wrong endpoint is a failed experiment. Appendix~\ref{app:checks} defines the measurements and stopping conditions.
+
+\input{chapters/dataset_extension}
+\section{Closing assessment}
+The strongest result is a reproducible distinction between recognizing an observation and acting on it. Federation makes local training possible in the prototype, with a measured loss in positive-class performance relative to the centralized MLP. Zero trust policy supplies a resource-specific authorization decision. Programmable forwarding supplies a reversible action. Establishing the same chain across real edge sites now depends on matched flow measurements, trusted identity and endpoint data, and independent observations of recovery.

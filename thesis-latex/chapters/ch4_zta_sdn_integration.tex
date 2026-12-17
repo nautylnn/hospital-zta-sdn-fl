@@ -1,26 +1,147 @@
-\chapter{Zero Trust Architecture and SDN Integration}
-\label{ch:zta_sdn_integration}
+\chapter{Authorization and network response}\label{ch:integration}
+\section{Two network scales}
+The campus design answers where controls belong in a multi-building hospital. The review topology answers whether a decision reaches its intended enforcement point in a small, inspectable environment. These deployments share an access-policy objective. They have different switching technologies and different management networks. This chapter records the mapping and its limits.
 
-% [TODO - Chapter Owner: Network / SDN Team Member]
-% Document Phase 2 ZTA-SDN enforcement plane: SPAN mirroring, Suricata/WAF telemetry,
-% Trust Engine / PDP logic, SDN Controller flow installation, and automated containment.
+\subsection{Campus design and its source of truth}
+The main repository uses \pname{design/network_spec.yml} for VLAN names, virtual gateways, access lists and server roles \cite{campus}. Inventory variables specialize management addressing. The provisioning playbooks use this intent to render switch configuration. The EVE-NG lab file describes which interfaces are actually connected. A complete deployment requires agreement between these two representations.
 
-\section{Control and Data Plane Integration Topology}
-\label{sec:zta_sdn_topology}
-% Show how Cisco distribution/access SPAN traffic feeds Suricata and FL sensors, and how
-% OpenFlow PEPs (OVS bridges / SDN switches) enforce traffic policies in VLAN 400.
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/campus.pdf}
+\caption[Campus forwarding intent]{Campus forwarding intent. Solid links show the dual-core pattern. The dashed perimeter path requires separate deployment evidence. Management links are omitted.}
+\label{fig:campus}
+\end{figure}
 
-\section{Policy Decision Point (PDP) and Trust Scoring Engine}
-\label{sec:pdp_trust_engine}
-% Formulate trust score evaluation combining device identity (AD/LDAP/NetBox), zone
-% context, OWASP CRS alerts, Suricata signatures, and FL-IDS anomaly confidence (\cite{xu2025zero}).
+The seven switching nodes comprise a pair of cores, two building switches, a medical-device switch, a data-centre switch and a DMZ switch. The XML topology includes four virtual PCs and one Linux endpoint. It does not contain the four server roles as four running server nodes. A connection to an external network object should be documented with its peer before being counted as an available service.
 
-\section{Policy Enforcement Points (PEPs) and Dynamic Flow Control}
-\label{sec:pep_flow_control}
-% Describe OpenFlow rules installed by the SDN Controller: allow, rate-limit, redirect to
-% honeypot/inspection, and dynamic host quarantine.
+\begin{table}[!htbp]\centering\singlespacing\caption{VLAN and gateway plan transcribed from the campus design}\label{tab:vlan}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}rYll@{}}\toprule
+\textbf{ID}&\textbf{Zone}&\textbf{Gateway}&\textbf{Preferred core}\\\midrule
+10 & A, clinical floor 1 & 192.168.10.1 & 01\\
+20 & A, clinical floor 2 & 192.168.20.1 & 01\\
+30 & A, clinical floor 3 & 192.168.30.1 & 01\\
+60 & B, clinical floor 1 & 192.168.60.1 & 02\\
+70 & B, clinical floor 2 & 192.168.70.1 & 02\\
+80 & B, clinical floor 3 & 192.168.80.1 & 02\\
+200 & Data-centre servers & 192.168.200.1 & 01\\
+210 & Public services and DMZ & Separate path & Outside list\\
+220 & Guest access, B & 192.168.220.1 & 02\\
+230 & Guest access, A & 192.168.230.1 & 01\\
+300 & Medical devices & 192.168.180.1 & 02\\
+999 & Management & Inventory-specific & Outside list\\
+\bottomrule\end{tabularx}\end{table}
 
-\section{Closed-Loop Automated Incident Response Workflow}
-\label{sec:closed_loop_workflow}
-% Trace the end-to-end closed loop from packet capture -> inference -> trust degradation ->
-% SDN flow drop/quarantine -> SIEM logging (\cite{alanazi2026edgeguard,khan2025integrating}).
+\subsection{Gateway redundancy and the medical-device subnet}
+The virtual address on the routed segments is the first host address. The two cores use distinct addresses ending in .2 and .3. A preferred priority of 150 and peer priority of 100 distributes preferred gateway ownership across the cores. The design pairs spanning-tree root selection with routed gateway placement. These are configuration choices. Observing failover would require recording which core is active before and after a controlled loss and counting lost probes.
+
+VLAN 300 uses 192.168.180.0/24 and HSRP group 30. Treating the VLAN number as the third octet would produce an invalid address. The example illustrates why automation should read the declared prefix and group rather than derive them from a naming convention. DHCP relay points toward the service host at 192.168.200.12 on the segments that declare a helper.
+
+The allowed data trunk list contains ten VLANs. It excludes 210 and 999. In the examined step-one lab, the DMZ switch has only its management interface connected. The design cannot demonstrate a public application path until the separate firewall and application links are present. Adding the DMZ to every campus trunk merely to satisfy a connectivity test would change the intended isolation.
+
+\section{Static policy and service placement}
+\subsection{Three distinct routed policies}
+The guest policy permits a DHCP exception to the service host and denies internal address ranges. A final permit allows traffic outside those exclusions. The result depends on both rule order and a working upstream route. An address lease demonstrates only that the client obtained configuration. A separate guest-to-internal test is necessary to validate isolation.
+
+The clinical policy denies access to the management prefix and permits other IP traffic. Its scope is deliberately broader than a per-application policy. The clinical segment alone cannot enforce the lecturer-only print rule. The portal must distinguish the two principals, and the network must keep unmanaged routes to the backend out of reach.
+
+The IoMT policy includes gateway-control and DHCP exceptions, TCP services 8080, 443 and 1883 at 192.168.200.12 and TCP 1514 and 1515 at 192.168.200.13. A final logged denial closes other paths. An ACL exception only describes a permitted transport route. Authentication, encryption, service readiness and message acceptance are additional checks.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Target roles in the data-centre subnet}\label{tab:dc}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.0cm}YY@{}}\toprule
+\textbf{Address}&\textbf{Intended responsibility}&\textbf{Evidence needed on deployment}\\\midrule
+192.168.200.10 & Policy evaluation, administration and SDN control & Authenticated policy request, revision and per-switch receipt.\\
+192.168.200.11 & Federated coordination & Client roster, completed rounds, model version and transfer counters.\\
+192.168.200.12 & Hospital applications, telemetry and DHCP & A lease and an application-level response from the intended segment.\\
+192.168.200.13 & Security operations and log collection & Correlated event with timestamp and originating service.\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Application boundary}
+The campus application exposes a FastAPI service with a patient-list route, telemetry submission and retrieval, and a browser interface. The application uses demonstration credentials and data. Its service labels describe the purpose of the exercise. A response from the example route cannot establish clinical interoperability or compliance with a medical record standard.
+
+An independent test should request an authorized dummy record, compare the response with a request lacking a valid application credential and correlate the two events with logs. For an IoMT sender, the relevant test is submission and readback of a synthetic measurement with an identifier. A successful TCP handshake cannot reveal whether the payload passed validation or reached storage.
+
+\subsection{Provisioning order and verification}
+The repository separates core configuration, server preparation, hospital applications and verification into numbered playbooks. A safe deployment sequence starts with an inventory review, a check of the management route and retention of the last known configuration. It then creates the VLAN and trunk state, applies routed policies, verifies gateway reachability and finally checks applications.
+
+A useful second pass compares the desired state with the first pass. Repeated changes may reveal an ordering mismatch, an unsupported command or an unstable template. No claim of idempotence can be made from the presence of a playbook alone. Appendix~\ref{app:checks} lists the readbacks needed to demonstrate a stable deployment.
+
+\section{The compact EVE-NG design}
+The integration branch defines an alternative six-node topology in \pname{Hospital-Review.unl} \cite{integration}. Two dedicated switches use separate untagged access networks to represent the first floors of buildings A and B. The data-centre guest combines several logical roles. It is important to distinguish a guest's logical addresses from independently isolated physical computers.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/compact.pdf}
+\caption[Review topology from the generated inventory]{Review topology from the generated inventory. Numbers beside access links are logical switch ports. The switches are labeled by management address.}
+\label{fig:compact}
+\end{figure}
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Review guest budget from the generated EVE-NG definition}\label{tab:ram}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrr@{}}\toprule
+\textbf{Role}&\textbf{Guests}&\textbf{MB each}&\textbf{MB total}\\\midrule
+Data centre&1&2,048&2,048\\
+Open vSwitch&2&768&1,536\\
+Test clients&3&768&2,304\\\midrule
+Total&6&&5,888\\
+\bottomrule\end{tabularx}\end{table}
+
+The workstation configuration allocates 8,192 MB and six virtual CPUs to the enclosing EVE-NG guest. The arithmetic difference of 2,304 MB must cover the EVE host and virtualization overhead if all review nodes are started. The full campus file assigns 1,024 MB to each of seven switch guests and another 1,024 MB to Linux, already consuming the entire nominal allocation before host overhead. The compact topology is therefore the better first deployment candidate. Peak resident memory and CPU contention still require measurement.
+
+The management network for this smaller layout is 10.99.0.0/24. The campus \pname{lead_lite} inventory instead refers to 192.168.5.0/24 for management. Moving an address list from one environment into the other without changing the control host and interface mapping could disconnect management. The access network identifier in an alert describes a logical zone in this test. It is not a measurement of an 802.1Q tag.
+
+\section{Authorization for a protected print job}
+\subsection{The request as a state machine}
+The print gateway is the point at which an interactive challenge can be presented. A printer generally has no way to display a web prompt on an arbitrary workstation. The user initiates the transaction through the portal. The backend is represented by a controlled sink. The gateway keeps session state and a time-limited pending request, checks the submitted proof and then evaluates the role.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/print.pdf}
+\caption[Decision path after a valid login]{Decision path after a valid login. Expired or reused proofs terminate the request before release.}
+\label{fig:print}
+\end{figure}
+
+In demonstration mode the roster maps a subject to a laboratory IP. In an institutional configuration a verified identity would be linked to a subject in the roster and the service would rely on its trusted network view of the client. A reverse proxy must preserve the original source through an explicitly trusted path. Accepting an arbitrary address supplied by the browser would invalidate endpoint checks.
+
+The TOTP verifier uses a 30-second time step. A uniqueness constraint on the pair of subject and tick prevents a second use in the same step. A pending request has a longer lifetime, 120 seconds. The longer period gives the user time to complete the challenge. It does not extend the validity of an already used code. The portal also checks a session-bound anti-forgery value on state-changing forms.
+
+\subsection{A fair authorization comparison}
+The instructor and student cases should use the same resource, normal endpoint state and a valid challenge. The student receives a refusal even after successful verification. The instructor can proceed once. Repeating that confirmation must not create a second job. If a student submits an invalid code, a failure demonstrates the challenge check but gives no information about the role decision.
+
+The institutional sign-in adapter checks the managed domain, verified email and stable subject after handling the provider response. A missing roster assignment denies access. The local test uses simulated claims. A live institutional sign-in still requires an approved client registration, redirect URI, test identities and institutional consent. The design leaves password entry with the identity provider.
+
+The protected job is a post-admission action. Authentication before obtaining network access would require a suitable access authenticator and an admission service, for example a separately tested 802.1X deployment. The review network uses assigned endpoints. The report therefore treats network admission and resource authorization as separate milestones.
+
+\section{Revision-controlled switch policy}
+The policy file in \pname{design/print_policy.json} selects an allowed profile. The program reads the policy from the resolved Git commit, validates its shape and presents a preview to the operator. The operator must approve a current preview. A plan expires after 120 seconds. A change of revision requires a new preview.
+
+The \texttt{isolated} profile installs a default drop and four permitted directions per endpoint. Two rules handle IP frames between an identified access port and the gateway. Two handle address resolution between the same parties. The inventory supplies the port, source address and gateway identity. A peer-to-peer frame fails to match the intended gateway path. The \texttt{hold} profile omits the endpoint permits, leaving the baseline denial.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Expected baseline rule counts from the port inventory}\label{tab:rules}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrr@{}}\toprule
+\textbf{Switch}&\textbf{Endpoints}&\textbf{Permits}&\textbf{Total with default}\\\midrule
+OVS-A&2&8&9\\
+OVS-B&1&4&5\\
+\bottomrule\end{tabularx}\end{table}
+
+The policy helper validates unique ports, addresses and MAC values before constructing a bundle for the dedicated bridge. The switch update is applied per bridge. A bundle on A cannot ensure that B accepted its own change. A failure on the second switch leaves a partial deployment that must be reconciled with both receipts. The revision-controlled file makes the prior intent recoverable. Actual recovery still depends on installing it and checking the result.
+
+A Git pull by itself only changes files. The switch state changes through the approved apply operation. The current integration uses Open vSwitch management commands and a restricted helper. The campus Ansible path and a proposed persistent controller are separate control mechanisms. Each should have an explicit owner for any table it manages.
+
+\section{From a score to a reversible response}\label{sec:response}
+\subsection{Binding and freshness}
+The exported scorer receives directional counters corresponding to the contract in Table~\ref{tab:features}. The adapter converts the duration and derives the additional fields. The integration assumes seconds in the source duration and translates to milliseconds. Verification against original packet timestamps remains important because the same conversion in two programs can give matching but incorrect values.
+
+A score at or above the detector threshold can produce an alert. The portal checks sender authorization, required fields, finite score, event identity, age and the declared endpoint against its inventory. The time check accepts timestamps up to 90 seconds old and allows five seconds of forward clock difference. The switch identifier, zone, address and attachment must be mutually consistent. A unique alert identifier supports duplicate rejection.
+
+An eligible high score creates a proposal for human review. The tested configuration uses 0.80 for this second decision. The implementation contains a fallback of 0.90 when the setting is absent. A reproduction record must preserve the effective configuration alongside the model. A status of HTTP 202 indicates acceptance of the proposal. At this stage the endpoint can still communicate.
+
+\subsection{Bounded intervention and recovery}
+For an approved laboratory example the target is 192.168.10.152 on OVS-A, port 2. The helper adds two priority-500 drop entries with a 60-second hard timeout. One covers ingress on the attachment and the other traffic toward the bound MAC. These entries take precedence over the priority-100 forwarding permits. The application records a temporary hold. A control endpoint at 192.168.10.151 remains outside the selected restriction.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/act.pdf}
+\caption[Supervised response path for a qualifying alert]{Supervised response path for a qualifying alert. A lower score or a rejected proposal leaves switch state unchanged.}
+\label{fig:act}
+\end{figure}
+The application and switch use separate state. A switch receipt might arrive after the application hold begins. Expiry should therefore be tested at both layers. In a distributed deployment the operator should also verify whether the endpoint moved during review. A stale attachment can refer to a different user even when the original alert was valid.
+
+The control objective is intentionally narrow. A bounded action on a test workstation is appropriate for the demonstration. A device supporting clinical monitoring would require service-aware safeguards, a documented escalation path and an assessment of whether interruption creates greater harm than observation. The present experiment gives no authority to isolate such equipment.
+
+\input{chapters/handoff}
+\input{chapters/failure}

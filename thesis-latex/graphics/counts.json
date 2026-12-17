@@ -1,0 +1,22 @@
+{
+  "edge-a": {
+    "normal": 5239,
+    "ddos": 3493
+  },
+  "edge-b": {
+    "normal": 4798,
+    "ddos": 7670
+  },
+  "edge-iomt": {
+    "normal": 15533,
+    "ddos": 7
+  },
+  "validation": {
+    "normal": 8348,
+    "ddos": 3777
+  },
+  "test": {
+    "normal": 15958,
+    "ddos": 5053
+  }
+}

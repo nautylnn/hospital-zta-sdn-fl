@@ -1,0 +1,52 @@
+\section{How much diversity do the observations contain?}\label{sec:collisions}
+A second audit asks whether identical detector inputs ever carry incompatible labels. This is a different problem from leakage across partitions. A grouped split can prevent a complete vector from occurring in both training and testing while retaining many repetitions inside the test set. A detector also has to make the same prediction for indistinguishable inputs when its parameters and decision threshold are fixed.
+
+\subsection{Counting repetitions within each partition}
+For each distinct tuple $v$ of the six stored inputs, let $n_v$ be its multiplicity in a partition of $N$ rows. The fraction of singletons describes how many distinct tuples occur once. The five largest multiplicities describe how much of the traffic can be accounted for by a handful of repeated patterns. They capture different aspects of diversity.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Concentration of six-field vectors in the archived partitions}\label{tab:concentration}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}\toprule
+\textbf{Partition}&\textbf{Rows}&\textbf{Distinct}&\textbf{Singletons}&\textbf{Top five rows}&\textbf{Mixed}\\\midrule
+Edge A&8,732&3,953&3,611&2,144&4\\
+Edge B&12,468&9,502&8,442&155&1\\
+Edge IoMT&15,540&7,475&6,754&1,627&0\\
+Validation&12,125&6,972&6,245&1,280&3\\
+Test&21,011&6,968&6,249&9,009&3\\
+\bottomrule\end{tabularx}\end{table}
+
+The five most frequent test inputs cover 9,009 rows, or 42.88\% of the test file. At the same time, 6,249 of its 6,968 distinct vectors occur only once. A simple count of unique inputs would suggest a long, diverse tail. Uniformly sampling rows instead puts considerable weight on a small number of patterns. Both descriptions are valid and a deployment decision needs to know which distribution was evaluated.
+
+One summary of this concentration is the inverse probability of drawing the same vector twice in two independent draws with replacement,
+\[
+ D=\left[\sum_v(n_v/N)^2\right]^{-1}.
+\]
+When all distinct inputs are equally frequent, $D$ equals their number. In the test file $D$ is approximately 9.15. For Edge A it is 34.46 and for Edge B it is 4,342.45. The low test value is sensitive to the large zero group. This index describes frequency concentration alone. It cannot be used as the number of independent devices or as the sample size in a confidence interval.
+
+\subsection{A lower bound on empirical mistakes}
+Let $n_{v,0}$ and $n_{v,1}$ count the benign and DDoS records for one vector. Any deterministic binary prediction at $v$ incurs at least $\min(n_{v,0},n_{v,1})$ mistakes. Summing this quantity gives
+\[
+ M_{\min}=\sum_v\min(n_{v,0},n_{v,1}).
+\]
+The calculation uses true test labels to describe a property of the representation. It cannot select a deployable classifier. The hypothetical predictor achieving the bound would already know the majority label of each test group, including those never seen in training.
+
+Three test vectors contain both labels and account for 374 rows. Their minority counts sum to 71. Thus even an oracle restricted to a single binary verdict per six-field vector would make at least 71 errors on these rows. The observed six-field FedAvg model makes 529 errors overall. The difference of 458 represents errors above this retrospective bound. It gives no guarantee that a better optimizer could remove them.
+
+The four derived fields are deterministic functions of the original six. Consequently they cannot separate two records with identical base tuples. They can affect the ease of fitting a decision boundary or the scale of a gradient. Resolving an actual collision requires additional information, a corrected observation or an explicit option to abstain. An appropriate next step is to inspect whether mixed labels cluster near an event boundary or arise from genuinely indistinguishable behaviour.
+
+\subsection{Changing the representation changes the partition guarantee}
+The same rows were projected onto three simpler representations without fitting any new models. For each projection we counted test observations whose projected vector also occurs in the union of the three training clients. Validation was excluded from this union. Equality uses the stored values before any neural transformation.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Effect of projecting the fixed test split onto fewer fields}\label{tab:projected}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}\toprule
+\textbf{Inputs retained}&\textbf{Distinct}&\textbf{Mixed}&\textbf{Min. errors}&\textbf{Train matches}\\\midrule
+Six fields&6,968&3&71&0\\
+All except duration&1,045&8&93&11,828\\
+Two packet counts and protocol&248&32&1,178&14,012\\
+Protocol alone&2&2&5,053&21,011\\
+\bottomrule\end{tabularx}\end{table}
+
+Removing duration reduces the number of distinct test vectors by 5,923. A total of 11,828 test rows now share a representation with a training observation, even though the full tuples remain disjoint. A coarse feature match can arise naturally from two independent connections. It does not by itself establish that the same captured event was copied into both partitions. It does invalidate any statement that the reduced representation is completely unseen.
+
+This result suggests two complementary designs for a future ablation. Keep the current split when the question is how different inputs perform on exactly the same observations. Build a second partition grouped by the reduced feature set when the question is how the model handles unseen reduced tuples. If all examples collapse into just two protocol values, a feature-disjoint split cannot retain both protocols in every partition. A time or host boundary is then a more meaningful evaluation unit.
+
+The audit in \pname{analysis/ambiguity.py} records these quantities for each partition. It complements the threshold results because no aggregation rule, threshold or neural architecture enters the calculation. The limitation is already present in what the sensor records.

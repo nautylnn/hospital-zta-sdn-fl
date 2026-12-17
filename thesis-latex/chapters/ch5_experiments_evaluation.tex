@@ -1,31 +1,266 @@
-\chapter{Experiments and Evaluation}
-\label{ch:experiments_evaluation}
+\chapter{Experiments and interpretation}\label{ch:results}
+\section{Evaluation design}
+This chapter distinguishes three kinds of result. The centralized benchmark tables reproduce the recorded AI study \cite{phase}. The integration metrics come from the final 14 December run \cite{run}. An additional analysis for this report recomputes scores from the two exported models, compares paired decisions and examines sensitivity to repeated feature groups. It requires neither model fitting nor access to any institution's network.
 
-% [TODO - Chapter Owner: Full Team]
-% Populate all experimental setup tables, confusion matrices, ROC/accuracy curves, latency
-% measurements, and ablation comparisons once Phase 2 & Phase 3 testbed runs are complete.
+\subsection{Checking the campus design before deployment}
+A local rerun of the campus design validator on 17 December used the same Python entry point as the repository's continuous integration workflow \cite{campus}. All six check groups passed. The validator parsed 12 YAML files, checked 12 VLANs, ten routed gateway interfaces and four data-centre addresses, and verified four access-control policies. The remaining checks covered four inventory profiles, the alert and enforcement message schemas, and personal paths in 100 text files.
 
-\section{Experimental Testbed and Attack Scenarios}
-\label{sec:testbed_scenarios}
-% Document hardware/VM specs (VMware, GNS3, OVS, Ubuntu servers), traffic generators, and
-% test scenarios (port scan, SSH brute-force, SQLi/XSS against Patient Portal, lateral pivot).
+The output is retained in \pname{evidence/design-check.txt}. A consistent inventory gives the operator a starting point for comparing a switch with its intended state. It cannot confirm that any device received that state. The local run covers one validation step of the workflow. A complete hosted workflow result would also require the other jobs and their run record.
 
-\section{FL-IDS Classification Performance}
-\label{sec:eval_fl_metrics}
-% [TODO] Report Accuracy (target benchmark >95%), Precision, Recall, F1-Score, FPR, and
-% per-class confusion matrices comparing Centralized vs. Local-Only vs. FedAvg training.
+\subsection{Definitions and denominators}
+A true positive (TP) is a DDoS observation classified as positive. A false negative (FN) is a missed DDoS observation. A false positive (FP) is a benign observation above the threshold. A true negative (TN) is a benign observation below it. For $n=TP+FP+TN+FN$, we use
+\begin{align}
+ \mathrm{Accuracy}&=(TP+TN)/n,\\
+ P&=TP/(TP+FP),\qquad R=TP/(TP+FN),\\
+ F_1^+&=2TP/(2TP+FP+FN),\\
+ \mathrm{FPR}&=FP/(FP+TN),\\
+ F_1^{\rm macro}&=\frac{1}{C}\sum_{c=1}^C F_{1,c}.
+\end{align}
+For a binary problem, computing the benign-class $F_1$ exchanges the roles of positive and negative. For five classes, a confusion between two DDoS subtypes contributes to the multiclass error even if the binary alarm would still be correct. Average precision summarizes the precision--recall ranking across thresholds. It is distinct from precision at a single threshold.
 
-\section{Federated Convergence and Resource Overhead}
-\label{sec:eval_convergence}
-% [TODO] Measure global loss/accuracy across FedAvg rounds under IID and non-IID zone splits,
-% CPU/RAM footprint on edge VMs, and model weight transmission overhead.
+If DDoS prevalence is $\pi$, recall is $R$ and the benign false positive rate is $f$, the expected positive predictive value under a pure prevalence shift is
+\begin{equation}\label{eq:ppv}
+ \mathrm{PPV}=\frac{\pi R}{\pi R+(1-\pi)f}.
+\end{equation}
+This calculation assumes the class-conditional rates remain stable. It illustrates a planning risk and cannot estimate the prevalence of a hospital for which we have no measured data.
 
-\section{ZTA-SDN Enforcement Latency and Mitigation Effectiveness}
-\label{sec:eval_sdn_latency}
-% [TODO] Measure detection-to-quarantine latency (t_detect -> t_pdp -> t_openflow),
-% throughput impact on benign HIS/PACS flows, and verification of OOB/VRF isolation.
+\section{Centralized benchmark findings}
+\subsection{Full Edge-IIoTset reference}
+Table~\ref{tab:edge} separates validation-only entries from reported test results. The distinction matters for a tuning study. Selecting a configuration because it performs well on validation and then reporting that validation score as an independent test would overstate the evidence.
 
-\section{Comparison with Existing Approaches}
-\label{sec:eval_comparison}
-% [TODO] Benchmark qualitatively and quantitatively against related works
-% (\cite{javeed2024federated,xu2025zero,alanazi2026edgeguard,amiri2023sids}).
+\begin{table}[!htbp]\centering\singlespacing\caption[Edge-IIoTset binary reference results from the AI report]{Edge-IIoTset binary reference results from the AI report \cite{phase}}\label{tab:edge}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Ylrr@{}}\toprule
+\textbf{Model}&\textbf{Split}&\textbf{Macro-$F_1$}&\textbf{Benign FPR}\\\midrule
+Majority&Validation&0.4527&0.000000\\
+Logistic regression&Validation&0.9854&0.000227\\
+LightGBM, initial&Validation&0.9930&0.000701\\
+XGBoost, initial&Validation&0.9939&0.000087\\\midrule
+Random forest&Test&0.9943&0.000008\\
+LightGBM, tuned&Test&0.9932&0.000759\\
+XGBoost, tuned&Test&0.9941&0.000099\\
+IDSDNN&Test&0.9941&0.000012\\
+IDS1DCNN&Test&0.9938&0.000008\\
+IDSBiLSTM&Test&0.9930&0.000107\\
+IDSCNNBiLSTM, initial&Test&0.9938&0.000008\\
+IDSCNNBiLSTM, tuned&Test&0.9941&0.000012\\
+\bottomrule\end{tabularx}\end{table}
+
+The majority classifier gives no false alarms because it assigns every observation to the benign class. It also fails to identify any malicious observations. At the opposite end of the table, the random forest has the highest displayed macro-$F_1$. The difference of 0.0002 from the dense model is small relative to the unresolved question of generalization beyond this recording. There are no replicate seeds in this summary with which to assess the stability of that ranking.
+
+The tuned hybrid gains 0.0003 in macro-$F_1$ over its initial test figure. Its reported benign rate rises from 0.000008 to 0.000012. Per million benign packets at unchanged rates this corresponds to approximately eight versus twelve false alarms. Rounding matters when an error count is very small. The comparison indicates the direction of a trade-off, without establishing that four extra errors would occur on a given network.
+
+\subsection{HTTP DDoS and the cost of emphasizing hard observations}
+The five-class experiment in Table~\ref{tab:loss} isolates one of the largest remaining error sources. Standard cross-entropy yields the best displayed macro score. Focal loss recovers a small fraction of additional HTTP positives and sharply increases the rate of benign classifications into an attack class.
+
+\begin{table}[!htbp]\centering\singlespacing\caption[Five-class loss comparison on Edge-IIoTset with the hybrid network]{Five-class loss comparison on Edge-IIoTset with the hybrid network \cite{phase}}\label{tab:loss}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrr@{}}\toprule
+\textbf{Loss}&\textbf{Macro-$F_1$}&\textbf{Benign FPR}&\textbf{HTTP recall}\\\midrule
+Cross-entropy&0.9853&0.000025&0.8671\\
+Weighted cross-entropy&0.9850&0.000012&0.8644\\
+Focal, $\gamma=2$&0.9692&0.005484&0.8719\\
+\bottomrule\end{tabularx}\end{table}
+
+Switching from standard to focal loss raises HTTP recall by 0.48 percentage points. Applied to 10,000 HTTP DDoS observations at identical rates, this corresponds to 48 additional detections. Per 100,000 benign observations, the corresponding false alarm estimate rises from 2.5 to 548.4. These denominators are hypothetical and are kept separate. The comparison explains why a marginal recall increase alone is a weak argument for automated isolation.
+
+The team's validation analysis identifies 1,001 records missed by both LightGBM and the hybrid network. Many are zero-payload TCP control packets with little distinguishing context. The overlap supports testing a longer observation interval. It does not prove that no other packet feature could help, or that every such packet becomes distinguishable in a completed flow. A paired packet-versus-flow evaluation on the same underlying sessions is required.
+
+\section{How much information survives port removal?}
+The reported restricted models retain selected transport and network fields. The last column of Table~\ref{tab:ports} is the benign false positive rate for the port-free setting. Each line is one corpus-specific experiment. No model is trained on one corpus and tested on another in this table.
+
+\begin{table}[!htbp]\centering\singlespacing\caption[Full, restricted and port-free macro-$F_1$ with port-free FPR]{Full, restricted and port-free macro-$F_1$ with port-free FPR \cite{phase}}\label{tab:ports}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}lYrrrr@{}}\toprule
+\textbf{Corpus}&\textbf{Model}&\textbf{Full}&\textbf{Ports}&\textbf{No ports}&\textbf{FPR}\\\midrule
+CIC & LightGBM &.9999&.9996&.9987&.00027\\
+& XGBoost &.9999&.9997&.9990&.00021\\
+& Dense &.9998&.9997&.9988&.00024\\
+& Hybrid &.9998&.9998&.9988&.00023\\\midrule
+TON & LightGBM &.9986&.9957&.9945&.00444\\
+& XGBoost &.9982&.9959&.9934&.00555\\
+& Dense &.9954&.9956&.9916&.00492\\
+& Hybrid &.9941&.9948&.9914&.00444\\\midrule
+Edge & LightGBM &.9932&.9932&.9666&.00129\\
+& XGBoost &.9941&.9941&.9625&.00416\\
+& Dense &.9941&.9939&.9549&.00482\\
+& Hybrid &.9941&.9942&.9647&.00159\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/ablate.pdf}
+\caption[Loss in macro-F1 after removing ports]{Differences computed from the restricted and port-free columns of Table~\ref{tab:ports} using the team benchmark \cite{phase}.}
+\label{fig:ablate}
+\end{figure}
+
+\subsection{Answer to RQ1}
+For the dense classifier, removing ports from the restricted representation costs 0.0009 macro-$F_1$ on CICIDS2017, 0.0040 on TON and 0.0390 on Edge. For the hybrid network the respective losses are 0.0010, 0.0034 and 0.0295. The effect is largest in the packet-oriented corpus. A service port can supply context missing from a packet's lengths and flags. It can also encode a laboratory convention that changes at the next site.
+
+The lowest port-free benign rate on Edge among these four models belongs to LightGBM. Within the neural candidates, the hybrid reduces the rate from 0.00482 to 0.00159 relative to the dense model. On TON the two neural macro scores differ by 0.0002. A common model decision based only on the easiest corpus would miss the larger Edge difference.
+
+The Day 13 guide also mentions a controlled rerun with a CIC hybrid port-free value of 0.9991. The consolidated report records 0.9988. We use the latter consistently for the primary comparison because its full, restricted and port-free columns are presented together. Both versions should be reconciled against their run identifiers before describing the rerun as an improvement.
+
+\subsection{Model size and the meaning of communication cost}
+For $P$ FP32 parameters, one full download plus one full upload requires $8P$ bytes of parameter values per client per round. This calculation omits all metadata and transport framing. The team report uses approximate parameter counts, so its displayed traffic estimates should be interpreted at comparable precision.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Approximate two-way parameter volume from reported neural widths}\label{tab:vol}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}\toprule
+\textbf{Corpus}&\textbf{Dense $P$}&\textbf{KiB}&\textbf{Hybrid $P$}&\textbf{KiB}\\\midrule
+Edge&7,400&57.8&44,400&346.9\\
+TON&48,000&375.0&170,700&1,333.6\\
+CIC&54,400&425.0&14,100&110.2\\
+\bottomrule\end{tabularx}\end{table}
+
+The hybrid has the larger estimate for TON and the smaller estimate for CIC. The input width and selected architecture both matter. A universal claim that either architecture has lower communication cost would be inappropriate. The AI report's figure for the CIC hybrid is approximately 111 KB. Table~\ref{tab:vol} instead calculates binary kibibytes from the rounded count of 14,100 parameters.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/volume.pdf}
+\caption[Estimated two-way parameter traffic]{Per-client FP32 payload computed from the rounded parameter counts in Table~\ref{tab:vol} from the team study \cite{phase}.}
+\label{fig:volume}
+\end{figure}
+
+\section{The grouped integration comparison}
+\subsection{Experimental control}
+The integration script reads the final shards described in Table~\ref{tab:shards}. A centralized learner sees the concatenated training rows. The federated learner obtains updates from the three simulated clients. Both compare against the same validation and test observations. Each model has its own validation-selected threshold. The experiment therefore compares fitted decision procedures, including their threshold choices.
+
+\begin{table}[!htbp]\centering\singlespacing\caption[Integration classifiers at their validation-selected thresholds]{Integration classifiers at their validation-selected thresholds \cite{run}}\label{tab:metrics}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}\toprule
+\textbf{Model}&\textbf{Cutoff}&\textbf{Val. $F_1^+$}&\textbf{Test $F_1^+$}&\textbf{Prec.}&\textbf{Recall}\\\midrule
+Logistic, 6&.18549&.8302&.5457&.3776&.9834\\
+Central MLP, 6&.50283&.9498&.9548&.9739&.9365\\
+FedAvg, 6&.37058&.9353&.9459&.9794&.9145\\
+Logistic, 10&.46897&.9402&.9538&.9442&.9636\\
+Central MLP, 10&.53315&.9495&.9541&.9792&.9303\\
+FedAvg, 10&.38807&.9248&.9329&.9816&.8888\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Test confusion counts and ranking quality on the same 21,011 observations}\label{tab:cm}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrrrr@{}}\toprule
+\textbf{Model}&\textbf{TN}&\textbf{FP}&\textbf{FN}&\textbf{TP}&\textbf{Accuracy}&\textbf{AP}\\\midrule
+Logistic, 6&7,768&8,190&84&4,969&.6062&.9029\\
+Central MLP, 6&15,831&127&321&4,732&.9787&.9669\\
+FedAvg, 6&15,861&97&432&4,621&.9748&.9621\\
+Logistic, 10&15,670&288&184&4,869&.9775&.9718\\
+Central MLP, 10&15,858&100&352&4,701&.9785&.9646\\
+FedAvg, 10&15,874&84&562&4,491&.9693&.9570\\
+\bottomrule\end{tabularx}\end{table}
+
+The six-input logistic model places 8,190 of 15,958 benign observations above its selected threshold. Its average precision of 0.9029 indicates that the ranking still carries information. The collapse from validation $F_1^+$ of 0.8302 to test $F_1^+$ of 0.5457 warrants a review of the threshold and the weights of repeated groups. Choosing a better cutoff on this test set would remove its value as a held-out comparison.
+
+\subsection{Answer to RQ2}
+The best displayed positive-class $F_1$ is 0.9548 for the six-input centralized MLP. The corresponding federated model gives 0.9459, reduces false positives by 30 and misses 111 additional DDoS flows. The ten-input federated model loses approximately 0.0212 in $F_1^+$ relative to its centralized MLP. These are comparisons from one grouped split. They do not establish that the cost of decentralization will be constant across sites.
+
+Logistic regression benefits strongly from the additional ratios. Its precision rises from 0.3776 to 0.9442. A ratio exposes an interaction directly to a linear boundary, whereas the MLP can already approximate nonlinear combinations. The observation is consistent with this explanation. Establishing which ratio matters would require removing one feature at a time and refitting under the same protocol.
+
+\subsection{Independent score replay and paired decisions}
+For this report we loaded the exported weights and recomputed the two network outputs using the recorded transform and full-precision thresholds. The six-input and ten-input decisions recover the four counts in Table~\ref{tab:cm} exactly. Their binary macro-$F_1$ values are 0.9647 and 0.9565. These differ from the DDoS-class scores in Table~\ref{tab:metrics} because the benign class receives equal weight in the macro calculation.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Paired predictions for the same test flows at each model's own cutoff}\label{tab:paired}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrr@{}}\toprule
+\textbf{Decision pair}&\textbf{Benign flows}&\textbf{DDoS flows}\\\midrule
+Both below threshold&15,839&413\\
+Only ten-input model positive&22&19\\
+Only six-input model positive&35&149\\
+Both positive&62&4,472\\\midrule
+Total&15,958&5,053\\
+\bottomrule\end{tabularx}\end{table}
+
+The net reduction of thirteen false positives hides 57 changed benign decisions. The ten-input version corrects 35 false alarms and introduces 22. On the malicious side it recovers 19 missed flows and loses 149 detections. The new ratio features and their fitted network change the set of flagged cases. They do not simply remove the least confident alarms of the previous model.
+
+A simple cost calculation makes the choice explicit. Let $c_{\rm FP}$ denote the cost of one unnecessary review and $c_{\rm FN}$ the cost of missing a DDoS flow. The difference in total test cost, ten inputs minus six, is
+\begin{equation}
+ \Delta C=130c_{\rm FN}-13c_{\rm FP}.
+\end{equation}
+Under this simplified additive model, the ten-input version has lower cost only if $c_{\rm FP}>10c_{\rm FN}$. A single incident can contain many flows, so a per-flow cost model cannot substitute for incident-level evaluation. The prototype exercises the additional feature path and a lower false positive count. This choice is distinct from a recommendation for production.
+
+\section{Sensitivity to repeated observations}
+The test split contains 6,968 distinct six-field vectors across 21,011 records. The largest group accounts for 6,798 records, or 32.35\% of the test set. Treating all rows as independent replications could conceal how strongly the composition of a few groups affects the result. We therefore performed an additional paired resampling analysis using the frozen classifiers.
+
+We drew 6,968 groups with replacement on each of 2,000 iterations. A selected group contributed all of its rows, including any conflicting labels. We applied the same multiplicities to both models and the review rule. For each draw we recomputed positive-class $F_1$ from the resulting confusion counts. A draw can contain a different total number of observations from the original test split.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Group bootstrap sensitivity of frozen decisions, 2,000 paired draws}\label{tab:boot}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrr@{}}\toprule
+\textbf{Quantity}&\textbf{2.5th percentile}&\textbf{Median}&\textbf{97.5th percentile}\\\midrule
+FedAvg, 6&.9090&.9465&.9686\\
+FedAvg, 10&.8921&.9332&.9588\\
+Review at 0.80&.5452&.6930&.8070\\
+Ten minus six&$-.0199$&$-.0132$&$-.0083$\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/bootstrap.pdf}
+\caption[Central 95\% of group resamples]{Central 95\% of group resamples. Dots show medians. The axis begins at 0.5.}
+\label{fig:bootstrap}
+\end{figure}
+
+The paired difference remains below zero across the central 95\% of draws. Its interval is narrower than a visual comparison of two separate marginal ranges would suggest because both models face the same sampled groups. The review rule varies more strongly. A descriptive explanation is that its missed positives occur across 1,487 distinct groups, compared with 379 at the lower ten-input threshold.
+
+This exercise varies the mixture of observed groups only. It does not repeat training, account for all dependencies between related hosts or sample new institutions. The reported ranges are conditional sensitivity estimates. They should not be interpreted as confidence limits for a clinical population.
+
+\input{chapters/ambiguity}
+\section{From a detection threshold to a review queue}
+The detector's full ten-input cutoff is approximately 0.388073. A second cutoff of 0.80 creates a subset for operator review. These are two decisions on the same scores. The second rule cannot recover an event discarded by the first.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Ten-input decision stages. Counts are flow-level observations}\label{tab:queue}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrr@{}}\toprule
+\textbf{Decision region}&\textbf{Benign}&\textbf{DDoS}&\textbf{Total}\\\midrule
+Below the model cutoff&15,874&562&16,436\\
+Detected, below review&78&1,766&1,844\\
+Eligible for review&6&2,725&2,731\\\midrule
+Total&15,958&5,053&21,011\\
+\bottomrule\end{tabularx}\end{table}
+
+At the higher cutoff, recall falls from 88.88\% to 53.93\%. The 2,731 qualifying flows are potential candidates under a scoring rule. The experiment does not show an operator processing 2,731 independent tickets. Grouping by device and time window could merge many of them. Such aggregation would require a separate evaluation of alerts per host-hour, event delay and missed incidents.
+
+At a hypothetical prevalence of one DDoS flow per thousand, Equation~\ref{eq:ppv} gives approximately 14.5\% precision for the lower threshold and 58.9\% for the review threshold. The observed test precisions are much higher because about one quarter of this test set is positive. Even a seemingly small false alarm rate can dominate a low-prevalence queue.
+
+The AI workstream describes calibration experiments using an affine transform of logits and an ordered pair of policy cutoffs. The integration model exports a sigmoid score without a fitted calibration layer. Calling the operational score a calibrated probability would therefore overstate what the software supplies. A validation set with 6,306 benign examples, as discussed in the Day 13 guide, has a smallest nonzero empirical false positive rate of $1/6306\approx0.000159$. It cannot finely resolve a target of $10^{-4}$.
+
+\input{chapters/budget}
+\input{chapters/error_slices}
+
+\section{Authorization and forwarding observations}\label{sec:verify}
+The archived records contain two complementary exercises. The integration test uses application calls and two Open vSwitch daemons with dummy interfaces. The HTTP check starts a local Waitress service and verifies requests through the web interface. Docker execution substitutes for the remote switch transport in the local switch test. The two exercises should not be described as a single live campus transaction.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Observed checks and the limits of their interpretation}\label{tab:observed}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.3cm}YY@{}}\toprule
+\textbf{Check}&\textbf{Recorded outcome}&\textbf{Scope}\\\midrule
+Identity and role & Unauthenticated, student and lecturer paths returned 401, 403 and 200 in the test suite. & Local identities and a simulated sink.\\
+Freshness & Reused OTP and repeated request checks passed. & The tested application state.\\
+Policy deployment & Receipts showed nine rules on A and five on B. & Two dummy datapaths.\\
+Scorer replay & Selected examples scored 0.000274 and 0.954449. & Extreme examples deliberately chosen to exercise both paths.\\
+Review & High score produced HTTP 202 and a pending proposal. & Human approval was still required.\\
+Enforcement & Two temporary drops on A and a 60-second application hold. & Targeted port 2 and its bound MAC.\\
+Recovery & After a 62-second wait, the target trace again selected uplink 10. & Sampled recovery, with no continuous timing measurement.\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/recovery.pdf}
+\caption[Selective restriction and recovery on the test bridge]{Forwarding assertions reconstructed from the integration test and its archived pass record \cite{integration,run}. The cells distinguish observed checks from untested combinations.}
+\label{fig:recovery}
+\end{figure}
+
+\subsection{Answer to RQ3}
+Figure~\ref{fig:recovery} summarizes the sampled states. The baseline trace for the lecturer's port selects uplink 10 for the gateway destination. A lateral test with the peer destination MAC selects a drop. After a qualifying proposal and operator approval, the same gateway-bound test on port 2 selects a drop. Port 1 still selects uplink 10. At the final sample, port 2 again selects uplink 10. Together these checks support a selective change in the tested forwarding logic.
+
+The low and high scoring records were deliberately selected from opposite extremes of the held-out classes and associated with laboratory identities. They test adapter and policy behaviour. Their two correct outcomes cannot be used as a two-sample estimate of accuracy. The full test confusion matrices are the appropriate evidence for that question.
+
+The policy receipt in the archived test identifies revision \texttt{2048732}. The integration review snapshot is later. The receipt demonstrates the tested revision and cannot certify all subsequent changes. A release demonstration should capture a fresh record after the final merge.
+
+\input{chapters/verification}
+\section{Training and infrastructure costs}
+\subsection{Model volume}
+The six-input and ten-input MLPs contain 161 and 241 scalars. Under a hypothetical FP32 representation a complete bidirectional transfer would use 1,288 and 1,928 bytes per client per round. With three participants and 60 rounds, the totals would be 231,840 and 347,040 bytes. The implementation exchanges JSON through subprocess streams. These calculated byte counts describe an alternative compact representation. Wire measurements require instrumenting the actual transport.
+
+The round log contains 60 entries per width with contributor counts and parameter digests. It does not contain a per-round validation score. A sequence of changing digests shows that the values changed. It cannot establish a convergence rate or identify the best stopping time. A future recorder should evaluate a fixed validation stream at each round and store wall-clock duration and byte counts alongside the digest.
+
+\input{chapters/profile}
+
+\subsection{Answer to RQ4}
+The evidence supports a local, supervised response and an independently reproducible statistical comparison. It leaves the live observation window, physical forwarding behaviour, remote execution latency and application recovery time unmeasured. A timer of 60 seconds is a policy parameter. The observation at 62 seconds verifies a state at one sample time. Neither quantity measures the interval from the beginning of a suspicious flow to effective isolation.
+
+\section{Validity and interpretation}
+\point{Internal validity.} The integration archive records earlier trials before the final scaling choice. Reusing a dataset while iterating reduces the strength of a claim about an untouched test. The final tables refer to the designated final directory. Future comparisons should pre-register the feature contract and preserve a separate holdout for confirmation.
+
+\point{Construct validity.} A labeled packet, a completed flow, an alert and a confirmed incident are four different units. The number of flagged flows cannot predict the number of operator decisions or the elapsed time to mitigation without a grouping and timing model.
+
+\point{External validity.} The participating clients are simulated, the data are public and the campus is a design case. Host overlap and concentrated repetitions limit claims of generalization. Independent hospital traffic would require authorization, minimization, a labeling strategy and a distinct evaluation plan.
+
+\point{Operational validity.} The most consequential failure is an action on the wrong device. A correct classification cannot compensate for a stale port mapping. For that reason, the acceptance plan gives binding, an unaffected neighbour and expiry the same prominence as classifier quality.
