@@ -1,5 +1,5 @@
 \section{Additional local verification of authorization and forwarding}\label{sec:verification}
-The archived demonstration establishes that the main scenario can be exercised. To test nearby decisions we added two independent checks during the report review. One drives the actual web application with its test client. The other evaluates the exact-match subset of the generated forwarding plans. Both run without a live hospital network. Their outputs are preserved separately from the original experiment so that a reader can reproduce either check without treating it as a new deployment.
+The archived demonstration establishes that the main scenario can be exercised. To test nearby decisions we added two independent checks during the report review. One drives the actual web application with its test client. The other evaluates the exact-match subset of the generated forwarding plans in Section~\ref{sec:ruleplans}. Both run without a live hospital network. Their outputs are preserved separately from the original experiment so that a reader can reproduce either check without treating it as a new deployment.
 
 \subsection{Controlling identity, session and time}
 The application test constructs the lab configuration in a temporary directory. A generated password replaces the fixture password. A separate client signs in for each role using the address assigned in the test roster. The HTTP client invokes the application's own request handlers in process. The form token is obtained from the rendered page before each normal submission. The verification code is computed with the corresponding test subject's secret.
@@ -37,44 +37,3 @@ This pair establishes that an unresolved response can influence the application 
 A live test should timestamp the decision record, the observed forwarding change and the first successful end-user transaction following recovery. The interval between those observations measures the disagreement between resource state and network state. The current clock offsets are chosen inputs. They cannot be interpreted as measured response latency or proof that a hardware timer expired within two seconds of its deadline.
 
 The test also leaves concurrency unresolved. Two tabs using the same pending job could submit nearly simultaneous requests. A subsequent database test should force the confirmations to overlap and verify a single accepted row and one effective backend action. An application-level uniqueness check is insufficient if two independent workers can both observe the job before either records consumption.
-
-\subsection{Independent evaluation of the generated plans}
-The second check extracts the two plan-building functions and their constants from the reviewed enforcement helper. It reads the generated OVS-A and OVS-B inventories. It neither invokes the device command path nor sends a message to a switch. The verifier parses additions into field predicates, priorities and output actions. It rejects unrecognized fields, conflicting highest-priority decisions and a temporary entry with a lifetime different from 60 seconds.
-
-For a frame description the checker selects every rule whose predicates match. It takes the action at the highest matching priority. Expected outputs come from the direction and destination in the inventory, independently of the emitted action string. A shared inventory error remains possible. An incorrect gateway MAC consistently present in the inventory and in the generated rules will pass this check even if it disagrees with the running gateway.
-
-There are four reference exchanges per endpoint. They cover IPv4 and ARP in both directions between endpoint and gateway. For each reference the test varies one attribute at a time. The alternatives are a VLAN tag, an inconsistent source Ethernet address, an unexpected input port and a changed IP or ARP address field. A also has two endpoints, which allow four directed peer exchanges across the two protocols. B has one endpoint and cannot supply the same peer control.
-
-\begin{table}[!htbp]\centering\singlespacing\caption{Offline evaluation of generated forwarding plans by bridge and state}\label{tab:planextra}
-\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{2.1cm}Yrrrr@{}}\toprule
-\textbf{Bridge}&\textbf{State}&\textbf{Rules}&\textbf{Cases}&\textbf{Output}&\textbf{Drop}\\\midrule
-A&Isolated&9&44&8&36\\
-A&Hold&1&44&0&44\\
-A&Restrict port 1&11&44&4&40\\
-A&Restrict port 2&11&44&4&40\\
-B&Isolated&5&20&4&16\\
-B&Hold&1&20&0&20\\
-B&Restrict port 1&7&20&0&20\\\midrule
-Both&All evaluated states& &236&20&216\\
-\bottomrule\end{tabularx}\end{table}
-
-The case count can be reproduced without running a switch. For $n$ endpoints each evaluated state has $4n$ reference cases, $16n$ one-field changes and $2n(n-1)$ directed peer cases. Four states on A and three on B give
-\[
- 4(4\cdot 2+16\cdot 2+4)+3(4+16)=236.
-\]
-All 236 expected decisions matched. The 20 permitted outputs include comparisons of the selected port with the expected destination. A permit toward the wrong port would fail. The remaining 216 decisions were expected drops. These cases are deterministic checks with overlapping rules. The observed agreement cannot be interpreted as a statistical estimate of performance on a population of network traffic.
-
-\subsection{A distinction visible only with a control endpoint}
-On B the hold profile and the single-port restriction give identical outcomes for all 20 cases. The two states have one and seven rules respectively. Their difference becomes visible when the temporary entries expire or a second permitted endpoint is introduced. On A a control endpoint already exists. A temporary restriction preserves its four exchanges, whereas hold removes them. This is a practical reason to retain two active clients in a small demonstration even when only one of them is under investigation.
-
-\begin{figure}[!htbp]\centering
-\includegraphics[width=\linewidth]{graphics/controlcases.pdf}
-\caption[Forwarded test cases across alternative states]{Forwarded test cases across alternative states. Only A retains an independent permitted client during targeted restriction.}
-\label{fig:controlcases}
-\end{figure}
-
-\point{Limits of the interpreter.}
-Each state begins with its intended additions. The checker skips deletion directives and does not emulate transitions between arbitrary existing tables. It does not implement negotiation, packet parsing, timer scheduling, broadcast replication, hardware offload or multi-table execution. Its ARP examples use explicit destination addresses. A cold-cache broadcast exchange remains a separate test. The archived daemon traces and the new static checks consequently answer complementary questions.
-
-\point{Review artifacts.}
-The programs \pname{check_portal.py} and \pname{check_policy.py} in the accompanying analysis directory have matching JSON result files. The first output records application dependency versions. The second identifies the exact helper by a SHA-256 digest and reports counts by case family. New results should be retained under a new run identifier whenever the roster, helper or inventory changes.

@@ -1,16 +1,17 @@
-\chapter{Security challenges in IoT and edge computing}\label{ch:threats}
-\input{chapters/threats18}
-\input{chapters/trust}
-\section{Data sources and sampling units}
-\subsection{Edge-IIoTset}
+\chapter{Design of the federated intrusion detector}\label{ch:learning}
+The first design decision concerns the observation supplied to the model. A packet, a completed connection and a partially observed flow expose different information. Combining their columns on the basis of similar names would leave the model sensitive to the export tool used at a site. We first evaluate each corpus separately, then define a narrower input interface for a local learning exercise. The centralized study follows the team's Phase 1 AI report \cite{phase}. The grouped TON experiment has its own archived data partitions and training procedure \cite{run}.
+
+\section{Dataset selection and feature extraction}
+\subsection{Three sources and their units of observation}
+\subsubsection*{Edge-IIoTset}
 The dataset of Ferrag et al. covers IoT and industrial IoT environments \cite{edge}. The full export used by the team is packet-oriented. Its observation is a packet with a set of protocol fields. A single TCP packet may carry no payload and still belong to a longer application conversation. A classifier trained on this record alone is consequently asked to infer a property of the conversation from only one of its parts.
 
 The smaller ML subset is useful for validating code quickly. Its DDoS records outnumber benign records, reversing the imbalance in the full corpus. A classifier that always predicts the majority class would reverse its decision between these two samples. This is one reason to retain the sample name alongside every reported score.
 
-\subsection{TON\_IoT}
+\subsubsection*{TON\_IoT}
 The network component of TON\_IoT contains connection-level records \cite{ton}. It supplies separate counters for senders and responders, connection state and application information. The team's audit counts only 51 distinct source addresses in 211,043 rows. Using the address as a predictor could allow a model to identify a recorded host rather than the observed behaviour. The integration study uses source identity for partition assignment and removes it from the model inputs.
 
-\subsection{CICIDS2017}
+\subsubsection*{CICIDS2017}
 CICIDS2017 provides labeled network traffic and derived flow information \cite{cic}. The strict DDoS benchmark keeps benign traffic and the designated DDoS label. A single-source denial-of-service label or a bot label is outside this definition. The integration archive contains a smaller selection of files whose labels do not support the full benchmark. The full counts below are attributed to the AI study.
 
 \begin{table}[!htbp]\centering\singlespacing\caption[Corpus accounting before and after binary scoping and deduplication]{Corpus accounting before and after binary scoping and deduplication \cite{phase}}\label{tab:corpus}
@@ -34,5 +35,199 @@ CIC&Flow&1,541,320&330,283&330,283\\
 For each row of Table~\ref{tab:corpus}, the retained count is the sum of the two class counts and also the sum of the partitions in Table~\ref{tab:splits}. The number removed from the raw export includes both scope exclusions and duplicates. Calling the entire difference a duplicate count would misrepresent the preparation process. A sum across all four rows would also count a subset alongside its parent corpus.
 
 
-\section{From threat analysis to design requirements}
-Three observations shape the next chapter. An authenticated subject may be using a compromised endpoint. A flow with few recorded packets may be incomplete at the decision time. A strong aggregate classification result can conceal weak coverage for an entire service class. The architecture therefore requires separate evidence for the user, the device and the traffic record. The benchmark must preserve the observation unit and report what is lost when a feature becomes unavailable at the edge.
+\subsection{Centralized detection pipeline}
+Each corpus supports its own experiment. First identify the observation unit and label scope. Then split the observations, fit preprocessing on training records, compare candidates using validation data and report the frozen evaluation. The five-class diagnostic on Edge-IIoTset is an additional test of subtype confusion. The grouped TON study uses a different preparation contract, documented in Section~\ref{sec:contract}.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/workflow.pdf}
+\caption[Centralized benchmark workflow]{Each corpus is processed independently. Redrawn from the team study \cite{phase}.}
+\label{fig:workflow}
+\end{figure}
+
+A binary target maps only benign and designated DDoS records to the two classes. Other attack families are excluded rather than relabeled. In the diagnostic five-class task the positive class on Edge-IIoTset is resolved into HTTP, ICMP, TCP and UDP DDoS. This makes it possible to determine whether a small aggregate error rate conceals a difficult subtype.
+
+
+\subsection{Audit and preprocessing}
+\subsubsection*{Preserving the distinction between repetitions and duplicates}
+Two identical raw rows in an export could be repeated exports of the same observation. Removing exact duplicates before removing identifiers helps keep those rows from crossing a random split. If identifiers are removed first, two genuine observations with identical retained counters can collapse into one. Repetitions are especially informative when a traffic source produces many similar records.
+
+The team reports raw duplication of 11.69\% in CICIDS2017 and 9.75\% in TON\_IoT \cite{phase}. These figures motivate an audit before training. Raw deduplication does not guarantee that equivalent feature vectors, neighbouring packets or records from the same host are separated. The second experiment addresses one of those dependencies explicitly.
+
+\subsubsection*{Removing accidental predictors}
+In 17 text columns of Edge-IIoTset the team observed two different representations of absent values, the strings \texttt{0} and \texttt{0.0}. If a categorical encoder treats those as separate values, it can encode an export convention linked to the label. Numeric canonicalization and exclusion of payload-like text remove this route to prediction. A useful negative control would train a model on missingness indicators alone and inspect any unexpected predictive strength.
+
+A protocol-specific example illustrates the order of operations. Edge-IIoTset contains fields that signal whether a TCP, UDP or ICMP header was present. The pipeline raises three indicator flags before excluding raw checksums, stream indices and sequence fields. The indicator describes the observed protocol. The raw values could encode a particular captured connection. Protocol flags should be validated against a decoded packet sample before using them in a different parser.
+
+Several TON fields encode missing data as a literal dash. Treating the dash as a valid application category produces a feature whose meaning depends on the exporter. The audit identifies sixteen application fields with over 99.8\% missingness. The exclusion group also contains a query field that can reveal a laboratory-specific name. Appendix~\ref{app:audit} distinguishes this exclusion from the decision to drop fields solely for a restricted feature experiment.
+
+\subsubsection*{Fitting the transformations}
+The benchmark uses approximately 70\%, 15\% and 15\% for training, validation and test. The Day 3 guide describes stratification by subtype with a default random state of 42. The split precedes estimation of imputation values, category vocabularies, constant-column filters and scaling statistics. Engineering rules fixed in advance, such as excluding labels, are applied consistently.
+
+For a continuous column $j$ with a finite observation $x_j$, the reported transformation is
+\begin{equation}
+ u_j=\operatorname{sign}(x_j)\log(1+|x_j|),\qquad
+ z_j=\frac{u_j-\mu_{j,\mathrm{train}}}{\sigma_{j,\mathrm{train}}}.
+\end{equation}
+A negative input retains its sign. A zero remains zero before standardization. Training columns with zero variance must be removed or handled before the division. A non-finite rate from a zero-duration flow must pass through the chosen missing-value rule before the logarithm. Using the true class to impute such a rate would create a dependency unavailable at inference.
+
+A critical handoff is the fitted transform. A separately trained edge client might have never seen a categorical value common at another site. An agreed vocabulary with an unknown category preserves dimensionality. A common numerical scale or a defined reconciliation step is also needed. The small federated experiment avoids fitting incompatible scalers by using a fixed numerical map for every client.
+
+\subsection{Feature availability as an experiment}
+The benchmark retains three representations. \emph{Full} includes cleaned offline fields. \emph{Restricted} keeps the team's candidate L3/L4 fields and selected service ports. \emph{Port-free} removes those service ports. The candidate sets reflect the available export. They have different dimensions and do not yet form one interchangeable schema.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Input dimensions following preprocessing and feature restriction}\label{tab:width}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}\toprule
+\textbf{Corpus}&\textbf{Raw}&\textbf{Full}&\textbf{Restricted}&\textbf{Port-free}\\\midrule
+Edge-IIoTset&63&46&13&11\\
+TON\_IoT&44&46&23&22\\
+CICIDS2017&79&62&48&47\\
+\bottomrule\end{tabularx}\end{table}
+
+For the full Edge representation, removing 35 of 46 transformed inputs leaves eleven. For CICIDS2017 the corresponding reduction is fifteen of 62. A comparison of the first and third columns of model scores therefore combines different interventions across the corpora. The within-corpus comparison between restricted and port-free models is more specific because the removed fields have a narrower interpretation.
+
+The term \emph{live-compatible} in the original study refers to intended field availability. Some exporters count IP bytes, others count payload bytes, and connection state can depend on timeout behaviour. Two fields can have the same label and disagree systematically on short flows. Before training a single model across corpora, the same packet capture should pass through one common meter and a reference decoder. The comparison should include reverse traffic, empty payloads, missing replies and timer expiry.
+
+
+
+\subsection{Why the three matrices remain separate}
+The source audit covers 63 raw Edge-IIoTset columns, 44 TON columns and 79 CIC columns. Their sum of 186 describes the work of auditing three schemas. Concatenating the fields would create meaningless missing values because the rows represent different units. For example, a packet length in the Edge export cannot stand in for the total bytes returned over a connection. Differences in header accounting and in how an exporter derives counters persist after standardization \cite{phase}.
+
+For Edge-IIoTset the extraction pipeline reduces 46 offline inputs to 13 transport-level inputs and then 11 without ports. For TON the corresponding widths are 46, 23 and 22. For CIC they are 62, 48 and 47. Preprocessing can increase the width of a raw dataset through one-hot encoding and derived indicators. A count of transformed inputs therefore cannot be obtained by subtracting excluded columns from the raw count. We compare the variants on the same held-out observations within each source. This design makes it possible to attribute a performance change to the restricted input under that training procedure. It leaves transfer to a new ward as a separate question.
+
+\section{Local model architecture and training}
+\subsection{Selecting a model that can be trained at the edge}
+The majority baseline establishes how the score behaves when only prevalence is known. Logistic regression asks how far a linear boundary can go after preprocessing. A random forest and two boosted-tree implementations, LightGBM and XGBoost, model interactions among rates, sizes and flags. Their results help determine whether the extra complexity of a neural network has a measurable benefit.
+
+There is a separate constraint for federation. The parameters of two dense layers initialized from the same model have corresponding positions. Independently grown trees can partition the input space in different ways. Directly averaging their split thresholds by position would have no general interpretation. We therefore retain trees as centralized references and use a dense network for the executable FedAvg experiment. Other federated tree algorithms would need a separate protocol.
+
+\subsection{Neural architecture comparison}
+The benchmark examines four neural architectures. IDSDNN consumes the entire transformed vector in fully connected layers. IDS1DCNN applies filters along the feature axis. IDSBiLSTM uses a two-layer bidirectional recurrent design. IDSCNNBiLSTM uses convolution and pooling before recurrence. The four architectures share an input observation unit for a given dataset.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/models.pdf}
+\caption[Neural processing paths and the hybrid tensor shape]{The sequence axis indexes fields within a record. Adapted from the team study \cite{phase}.}
+\label{fig:models}
+\end{figure}
+
+The Day 6 guide gives a concrete transformation for the 46-field hybrid. With batch size $B$, the input is reshaped to $(B,1,46)$. A convolution with 32 channels, kernel width three and padding one retains length 46. Pooling by two gives $(B,32,23)$. Permuting axes gives $(B,23,32)$ to a recurrent layer configured with the batch dimension first. A shape check catches many implementation errors, although a permutation of two named input fields can still go unnoticed.
+
+The guides describe adaptive optimization, a learning-rate schedule, mixed precision and validation-based tuning. Day 8 reports a 100-trial Optuna study with a Tree-structured Parzen Estimator and median pruning. The selected hybrid reduces the recurrent hidden width to 16. This configuration belongs to the tuning record. It should not be transferred to a different input dimension without its associated trial manifest.
+
+\subsection{Error analysis before model selection}
+For an observation with known subtype, a false negative can be assigned to that subtype after prediction. The team compared the validation misses of two model families by row identity. The intersection counts errors that a simple choice between those models would leave unresolved. Inspecting the original lengths and flags of these rows is more informative than comparing aggregate scores to another decimal place.
+
+An informative extension is a controlled new input. For each ambiguous packet, a causal meter can append the running number of preceding packets, elapsed time and response activity available at the decision time. Comparing that representation with a completed connection reveals the cost of waiting for future evidence. No completed-flow result in this report is interpreted as early detection.
+
+
+\subsection{Building the grouped TON baseline}\label{sec:toncentral}
+A separate run provides confusion counts for a small centralized neural network \cite{run}. It answers a narrower question than the three-corpus comparison. Can a single learner classify the chosen TCP and UDP observations using only six fields? The experiment measures performance under a fixed feature budget so that later comparisons can change the training method without also changing the inputs.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/split18.pdf}
+\caption[From grouped TON observations to a centralized classifier]{Data partitioning and model selection for the six-input centralized MLP. The upper arrows allocate observations. The lower arrows carry the fitted model and then the selected threshold. Counts follow the archived run \cite{run}.}
+\label{fig:split18}
+\end{figure}
+
+The six inputs describe duration, the two directional packet counts, the two directional IP byte counts and whether the transport is UDP. Two observations with the same six entries must stay in one partition, even if their labels differ. This preserves the ambiguity the learner will face. Eleven groups contain more than one label. The resulting 34,870 groups retain all 69,876 eligible records, so a frequent pattern still contributes more to the reported row-level score than a rare pattern.
+
+The trainer pools all 36,740 training rows. It scores 12,125 validation rows to select the decision threshold that maximizes positive-class $F_1$. For this model the selected cutoff is approximately 0.502826, with validation $F_1$ of 0.9498. The final score uses the 21,011 remaining records. The archive identifies the classifier as \pname{central_mlp_base}. Its confusion counts are independent of the later threshold used to send a proposal to a human reviewer.
+
+The split tests generalization to unseen input vectors. Because 37 source addresses occur in both training and test, it leaves open how the model performs at a new installation. A host-disjoint replication would have to resolve groups shared across multiple addresses before fitting any model.
+
+
+
+Across the three full corpora the audit retains 4,217,538 observations. This total excludes the smaller Edge subset, whose observations would otherwise be counted twice. It describes three independent evaluations. Combining the packet-level and flow-level denominators would give the largest export the greatest influence on a pooled score.
+
+The two centralized studies serve different purposes. The benchmark evaluates the effect of input availability on candidate architectures. The smaller grouped experiment allows a controlled comparison between centralized optimization and distributed updates. We use the same six base inputs for that comparison and separately evaluate four derived fields.
+\subsection{A separate contract for the integration run}\label{sec:contract}
+The integration experiment begins with the 211,043-row TON network file. Selecting 50,000 benign and 20,000 DDoS rows and removing 124 benign ICMP records leaves 69,876 TCP or UDP flows. This path retains repeated observations within a partition. It differs from the 62,033-row deduplicated benchmark even though both refer to TON\_IoT.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Ordered fields of the exported ten-input detector}\label{tab:features}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}rL{4.1cm}Y@{}}\toprule
+\textbf{Index}&\textbf{Field}&\textbf{Value before transformation}\\\midrule
+1 & \pname{duration_ms} & Elapsed time in milliseconds.\\
+2 & \pname{orig_pkts} & Originator packet count $p_o$.\\
+3 & \pname{resp_pkts} & Responder packet count $p_r$.\\
+4 & \pname{orig_ip_bytes} & Originator IP byte count $b_o$.\\
+5 & \pname{resp_ip_bytes} & Responder IP byte count $b_r$.\\
+6 & \pname{udp} & One for UDP and zero for TCP.\\\midrule
+7 & \pname{mean_orig} & $b_o/\max(1,p_o)$.\\
+8 & \pname{mean_resp} & $b_r/\max(1,p_r)$.\\
+9 & \pname{reply_ratio} & $p_r/\max(1,p_o)$.\\
+10 & \pname{no_reply} & One when $p_r=0$, otherwise zero.\\
+\bottomrule\end{tabularx}\end{table}
+
+For example, a record with four originator packets totaling 400 IP bytes and no response has derived fields $(100,0,0,1)$. With two response packets totaling 300 IP bytes, those values become $(100,150,0.5,0)$. This example is a unit check of the feature contract. Neither combination implies a label by itself.
+
+The contract excludes IP addresses, service ports, payloads, client names and labels. Addresses are still necessary for operational attribution. The policy process therefore receives a separate attachment record and checks it against inventory. An advantage of this separation is that moving a workstation does not change the numerical definition of its flow counters.
+
+\subsection{One local training step}
+For every nonnegative input $x$, the integration model trains with
+\begin{equation}\label{eq:scale}
+ g(x)=3\min\bigl(1,\max(0,\log(1+x)/20)\bigr).
+\end{equation}
+This fixed transform avoids fitting a site-specific scale. It also compresses high values and caps extreme ones. For inference, the factor three is absorbed into the first layer weights. If $z=g(x)/3$, then $g(x)W+b=z(3W)+b$. Applying the multiplier again at inference would change the output even though the model dimensions still match.
+
+The implementation initializes a shared network with 20 ReLU units and one sigmoid output. Each client shuffles its rows, divides them into approximately 128-record batches and performs one local pass of SGD at learning rate 0.045 per round. The coordinator collects updated parameters and row counts from three subprocesses. All participate in each of 60 rounds for each input width.
+
+
+
+\section{Global aggregation and heterogeneous clients}
+\subsection{Model versions and communication rounds}\label{sec:designfl}
+The Phase 1 design defines a local training interface for a common network. Each site needs the same input order, layer shapes, preprocessing version and label vocabulary. A coordinator issues a versioned initialization and an evaluation schedule. A client trains on its own eligible records and returns an update, the number of eligible training examples and the model version. An incompatible client should be excluded from that round with a recorded reason. The site keeps raw captures, host mappings and local exclusions under its own control.
+
+Xu and Qian examine the application of zero trust to edge AI and federated learning \cite{xu25}. In this design the authority to contribute weights is distinct from permission to request an access change. The training service should accept updates only for the issued round. The policy service should evaluate an observation against the active model and an independently maintained endpoint binding. A delayed client must not cause the gateway to accept an obsolete policy.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/flplan.pdf}
+\caption[Proposed client and coordinator interfaces]{Phase 1 federated IDS design. The diagram specifies the data boundary and a candidate update cycle for Phase 2.}
+\label{fig:flplan}
+\end{figure}
+
+
+\subsection{Grouping before partitioning}
+The integration script hashes the six base fields and assigns identical vectors together. The archive records 34,870 distinct vectors and eleven groups containing conflicting labels. Each engineered field is a deterministic function of the base fields, so grouping on the first six also protects the ten-input experiment from exact base-vector reuse across partitions.
+
+When a vector occurs under several source addresses, the group follows a common source-hash assignment. This preserves repeated traffic and can place a large fraction of one class on a single client. The archive reports 37 source addresses shared by training and test. Separation by vector therefore leaves open the possibility of host-specific dependence. A new test should hold out entire hosts or capture periods and explain how groups spanning both sides are handled.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Integration run partitions. The first three rows train the common model}\label{tab:shards}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}\toprule
+\textbf{Partition}&\textbf{Benign}&\textbf{DDoS}&\textbf{Total}&\textbf{DDoS share}\\\midrule
+Edge A&5,239&3,493&8,732&40.00\%\\
+Edge B&4,798&7,670&12,468&61.52\%\\
+Edge IoMT&15,533&7&15,540&0.045\%\\\midrule
+Training total&25,570&11,170&36,740&30.40\%\\
+Validation&8,348&3,777&12,125&31.15\%\\
+Test&15,958&5,053&21,011&24.05\%\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/skew.pdf}
+\caption[Composition within each training client]{Composition within each training client. The seven positive IoMT records occupy less than one tenth of one percent of its bar.}
+\label{fig:skew}
+\end{figure}
+
+The simulated IoMT client supplies 42.30\% of the records and only seven positive examples. A large sample count and broad class coverage are different properties. This client represents an extreme imbalance for testing an optimizer. The label IoMT describes its experimental role, with no evidence that its records came exclusively from medical sensors.
+
+
+
+\subsection{Weighting the updates}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/round.pdf}
+\caption[One synchronous training round]{One synchronous training round. The three workers are processes on the same machine.}
+\label{fig:round}
+\end{figure}
+Equation~\ref{eq:fed} gives weights of approximately 0.2377, 0.3394 and 0.4230. As a numerical check, if a corresponding scalar returned by the clients is respectively 1, 2 and 3, the aggregated value is $80{,}288/36{,}740\approx2.1853$. An unweighted mean would give 2. The same operation is applied independently to all weights and biases.
+
+For each classifier, the experiment selects a threshold maximizing positive-class $F_1$ on validation data and then reports test counts. The two centralized learners for each input width provide same-split comparisons. The exported model includes the field order, transform identifier, layer weights, biases, round and threshold. The training implementation compares the exported scorer with the internal output on the held-out records. Agreement establishes consistency between these two software paths. Both could still inherit an incorrect upstream unit conversion.
+
+\subsection{A numerical check at the model boundary}
+A compact model can be verified without distributing the complete training environment. For an all-zero base record, the transformed six-field input is zero. The first hidden activation therefore depends on the learned biases alone. In the ten-field representation the no-reply flag is one. Its transformed value before export scaling is $\log(2)/20$, which gives a nonzero contribution through the tenth row of the exported first-layer matrix. An implementation that pads the six fields with four zeroes would silently change the ten-field model.
+
+This record is particularly useful because the archived test includes many instances of it. A single erroneous implementation choice could affect thousands of predictions. The report verifier checks the four derived quantities against the stored array on every partition before interpreting any model score.
+
+
+\subsection{Implications of the client distribution}
+The IoMT worker contributes the largest share of the training records and only seven positive examples. Sample weighting gives its update considerable influence even though the worker has little information about the variety of DDoS traffic. We cannot infer how an independent hospital would perform from a global score under this allocation. A further study should report each client's recall and false positive rate alongside the pooled result and compare local-only learners on the same held-out groups.
+
+The local exercise checks whether compatible tensors can be aggregated and scored. It leaves the cost of network transport, client dropout and administrative separation unresolved. The next chapter follows a different path through the design, from a single observation at inference time to a decision about a particular endpoint.

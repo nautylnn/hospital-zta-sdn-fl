@@ -7,9 +7,9 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 base=Path(__file__).resolve().parent
 os.chdir(base)
-for k,f in zip('rbm',['arial','arialbd','consola']):
+for k,f in zip('rbm',['times','timesbd','consola']):
     pdfmetrics.registerFont(TTFont(k,str(Path(os.getenv('WINDIR','C:/Windows'))/'Fonts'/(f+'.ttf'))))
-N='#102E4D';B='#1659A3';T='#007469';R='#A23821';G='#455D70';L='#CCDAE3';W='#FFFFFF';P='#EFF5FA';Q='#E5F4EF';H='#FBEEE8'
+N='#151515';B='#333333';T='#666666';R='#484848';G='#333333';L='#B0B0B0';W='#FFFFFF';P='#F4F4F4';Q='#EDEDED';H='#E4E4E4'
 c=None
 def begin(name,h,title,tag):
     global c,F
@@ -25,7 +25,7 @@ def txt(x,y,s,z=11,col=N,font='r',a='l',limit=500):
     w=pdfmetrics.stringWidth(s,font,z)
     if w>limit: z*=limit/w; w=limit
     if z<8.85 or (a=='l' and x+w>500) or (a=='r' and x-w<0): print(F,s,z,x,w)
-    c.setFont(font,z); c.setFillColor(HexColor(col))
+    c.setFont(font,z); c.setFillGray(1 if col==W else 0)
     {'l':c.drawString,'c':c.drawCentredString,'r':c.drawRightString}[a](x,y,s)
 def mid(x,y,s,*args,**kw):txt(x,y,s,*args,a='c',**kw)
 def style(col,w,d):
@@ -163,7 +163,7 @@ for i,(t,s,sub) in enumerate([('Building A','10, 20, 30, 230','Access'),('Buildi
 note(245,'Parallel rails show separate core paths. The dashed perimeter connection remains to be verified.')
 
 begin('compact',256,'Review lab attachment map','Generated inventory')
-for x,t,s,n in [(76,'Student','192.168.10.151','1'),(228,'Lecturer','192.168.10.152','2'),(407,'Client B','192.168.60.151','1')]:
+for x,t,s,n in [(76,'Control host','192.168.10.151','1'),(228,'Test host','192.168.10.152','2'),(407,'Client B','192.168.60.151','1')]:
     icon(x,55,'pc');mid(x,82,t,11.5,N,'b');mid(x,97,s,10.5,G,'m')
     line(x,101,x,131,B,1.5);chip(x,116,n,B)
 for x,w,t,s,gw in [(152,286,'OVS-A','10.99.0.21','192.168.10.1'),(407,170,'OVS-B','10.99.0.22','192.168.60.1')]:
@@ -198,7 +198,7 @@ for i,(s,v) in enumerate([('LightGBM',[9,12,266]),('XGBoost',[7,25,316]),('Dense
     y=74+28*i;txt(7,y+4,s,11,N,'b')
     for x,n in zip([165,296,427],v):
         box(x-63,y-12,126,24,P)
-        box(x-63,y-12,126*n/390,24,'#F6C6A6',r=0)
+        box(x-63,y-12,126*n/390,24,'#BCBCBC',r=0)
         mid(x,y+4,f'{n/10000:.4f}',11.5,N,'b')
 note(193,'Shared bar scale from 0 to 0.0390. Loss = restricted score with ports minus score without ports.')
 
@@ -243,7 +243,7 @@ for i,s in enumerate(['Isolated','Restrict one','Hold all']):
     for j,(lab,n,total) in enumerate([('OVS-A',[8,4,0][i],44),('OVS-B',[4,0,0][i],20)]):
         y=71+j*41
         if not i:txt(6,y+5,lab,11,N,'b');txt(6,y+20,f'{total} test cases',10,G)
-        for k in range(total):box(x+(k%11)*8.6,y+6*(k//11),7,4,T if k<n else '#DCE5EB',r=0.5)
+        for k in range(total):box(x+(k%11)*8.6,y+6*(k//11),7,4,T if k<n else '#DDDDDD',r=0.5)
         txt(x-5,y+9,str(n),11.5,T if n else R,'b','r')
 note(166,'Each mark is one test case. Numbers count forwarded cases. The remaining cases are drops.')
 

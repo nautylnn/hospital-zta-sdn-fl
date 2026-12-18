@@ -1,15 +1,15 @@
-\section{The observation problem at an edge gateway}
+\subsection{The observation problem at an edge gateway}
 Consider two transfers that leave a building at the same time. One is a scheduled set of imaging files. The other consists of measurements sent periodically from bedside devices. A monitor sees different packet sizes, durations and rates. These differences alone give no reason to interrupt either service. An operational decision requires the intended destination, the identity of the sending device, the expected service and the likely cost of delay.
 
 A hospital example makes the cost of both possible errors concrete. If an access decision blocks a legitimate transfer, a downstream workstation may receive an incomplete record. If a disruptive event goes undetected, several unrelated services may lose connectivity together. These are hypothetical consequences used to derive requirements. No clinical workload or patient outcome was observed in this project.
 
-\subsection{What each observer can establish}
+\subsubsection*{What each observer can establish}
 A sensor at a single access port can attribute the frames visible on that attachment. A sensor at a shared uplink can observe a larger traffic population, although it may lose the original physical context. A gateway log can establish which operation a subject requested, which policy decision applied and whether a backend acknowledged it. These three records describe different objects. Correlating them requires an explicit time window and a binding that remains valid throughout that window.
 
-A second constraint is when a result becomes available. An input such as total bytes in both directions depends on a stopping rule for the flow. If a monitor waits for an idle timeout, a fast neural inference can still lead to a late decision. If the monitor emits a partial record earlier, the input distribution may differ from the training examples. Chapter~\ref{ch:integration} therefore distinguishes the fields a future sensor can extract from those that depend on a completed offline export.
+A second constraint is when a result becomes available. An input such as total bytes in both directions depends on a stopping rule for the flow. If a monitor waits for an idle timeout, a fast neural inference can still lead to a late decision. If the monitor emits a partial record earlier, the input distribution may differ from the training examples. Chapter~\ref{ch:learning} therefore distinguishes the fields a future sensor can extract from those that depend on a completed offline export.
 
-\section{Three threat families and their evidence requirements}
-\subsection{Distributed denial of service}
+\subsection{Three threat families and their evidence requirements}
+\subsubsection*{Distributed denial of service}
 A distributed denial-of-service event threatens the availability of a shared resource. A site observing only one source may see a small fraction of the demand. A central service can see many arrivals together, but it may lack the local context needed to associate a decision with one device. The location of the observer changes the question the detector can answer.
 
 Consider a heavily used print gateway. A legitimate class deadline could produce concurrent requests from many authorized users. An exceptional arrival rate has several possible explanations. The server's queue depth, success ratio and response times would help establish whether the service was affected. The present binary study has traffic labels. It does not measure how many genuine print jobs were delayed.
@@ -20,14 +20,14 @@ For the primary quantitative study, the positive class is restricted to records 
 \point{Limits of single-flow decisions.}
 A model that recognizes a labeled flow has not reconstructed the event that produced it. Multiple flows may correspond to one incident. Conversely, an unusual event may contain many flows that each appear ordinary. An event-level experiment would need a service identifier, an observation window and an independently established incident timeline. The current record-level scores should be interpreted within that boundary.
 
-\subsection{Ransomware and service continuity}
+\subsubsection*{Ransomware and service continuity}
 Ransomware can make information inaccessible or accompany a demand related to disclosure. The NIST ransomware profile covers prevention, detection, response and recovery as separate organizational capabilities \cite{ransom}. In a hospital case study, a useful question is whether the system can distinguish approved changes to a shared store from activity that merits an endpoint investigation.
 
 A flow meter may observe the duration and volume of a connection to a file service. It cannot establish whether a specific file was modified appropriately, whether a process was authorized to perform the change or whether a usable backup exists. A scheduled archive operation can generate substantial traffic. An incident confined to local storage can generate relatively little. A policy based solely on the traffic volume would struggle with both examples.
 
 A separate evaluation would require sanitized endpoint activity, file service audit events, approved maintenance intervals and recovery records. The network policy can reduce unnecessary access between zones and restrict use of a shared service. Evidence for the effectiveness of those restrictions would come from an access test. Detection of file damage would need independently labeled events. The current report makes no ransomware classification claim.
 
-\subsection{Botnets and device compromise}
+\subsubsection*{Botnets and device compromise}
 A botnet describes coordinated control of a population of compromised hosts. The Mirai study illustrates how a population of IoT devices can participate in disruptive events \cite{mirai}. A botnet and a DDoS event therefore describe different properties of an incident. The former concerns the state and coordination of devices. The latter concerns an effect on a service.
 
 For an edge observer, a useful reference is the expected communication pattern of a device class. A monitoring device may contact a small set of collection and time services. A software update can legitimately introduce another destination. A new destination therefore calls for comparison with the asset inventory and change record before escalation. A single connection to an unfamiliar service cannot establish membership in a botnet.
@@ -43,16 +43,16 @@ Ransomware & File and endpoint events, authorization history and recovery checks
 Botnet & Device histories, expected destinations and independent compromise labels. & Qualitative analysis. No device-level membership evaluation.\\
 \bottomrule\end{tabularx}\end{table}
 
-\section{Choosing an initial detection task}
+\subsection{Choosing an initial detection task}
 A meaningful comparison requires the same definition of a positive prediction for every candidate. Combining a botnet membership label, a file encryption label and a DDoS flow label into one binary target would obscure their different observation windows. We select DDoS for the first experiment because it has an explicit label in each of the three benchmark sources. Other malicious classes are excluded from this binary comparison. They remain relevant to subsequent studies.
 
-\subsection{Known conditions and new events}
+\subsubsection*{Known conditions and new events}
 An observation can be unseen during training while belonging to a familiar event, service or capture environment. Holding out random records tests one form of generalization. Holding out all examples from one device, event period or previously unused corpus tests a stronger condition. A claim about a zero-day event requires an explicit definition of which behaviour was unavailable during development and independent evidence of the event. High accuracy on the current split cannot establish that property.
 
-\subsection{Choosing a model under a time constraint}
+\subsubsection*{Choosing a model under a time constraint}
 The proposal raises the cost of decision delay \cite{brief}. A model family should be compared on its detection quality, feature availability and elapsed time to a usable decision. We retain tree models as centralized references and compare dense, convolutional and recurrent neural candidates. A neural model offers a common parameter structure for the proposed federated design. Its cost still depends on input width, processing requirements and where a flow is closed.
 
 A useful future comparison would replay the same authorized trace through two observation policies. The first would wait for completed flows. The second would emit a fixed early prefix. Each model should be fitted using its own observation policy and evaluated against the same event timeline. Report the fraction of events recognized before a service deadline and the benign requests interrupted. This design separates an improvement in inference speed from an improvement in useful warning time.
 
-\subsection{A feature budget derived from measurement}
+\subsubsection*{A feature budget derived from measurement}
 The number of columns in an archive is a poor estimate of the work required on an edge device. One column may require a complete application decoder. Several simple counters may be available from the same packet header. The feature audit in Appendix~\ref{app:audit} records why each group is retained or excluded. The benchmark compares unrestricted, restricted and port-free variants. Choosing a fixed number of fields before checking how they are produced would conceal differences in extraction cost.

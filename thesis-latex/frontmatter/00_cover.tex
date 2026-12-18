@@ -1,28 +1,37 @@
+% Template GD1&2_2_EN. The frame follows Word's thinThick stroke.
+% Adapted to A4 with the faculty text margins. Values live in metadata.tex.
 \thispagestyle{empty}
-\begin{center}
-\singlespacing\fontsize{15}{19}\selectfont
-\textbf{VIETNAM NATIONAL UNIVERSITY HO CHI MINH CITY\\
+\begin{tikzpicture}[remember picture,overlay]
+\draw[line width=1.05bp] ([xshift=23mm,yshift=-13mm]current page.north west)
+ rectangle ([xshift=-13mm,yshift=13mm]current page.south east);
+\draw[line width=2.2bp] ([xshift=24.1mm,yshift=-14.1mm]current page.north west)
+ rectangle ([xshift=-14.1mm,yshift=14.1mm]current page.south east);
+\end{tikzpicture}\par
+\begingroup\centering\singlespacing\setlength{\parskip}{0pt}
+\fontsize{15bp}{17.5bp}\selectfont
+{\bfseries VIETNAM NATIONAL UNIVERSITY HO CHI MINH CITY\\
 HO CHI MINH CITY UNIVERSITY OF TECHNOLOGY\\
-FACULTY OF COMPUTER SCIENCE AND ENGINEERING}\par
+FACULTY OF COMPUTER SCIENCE AND ENGINEERING\par}
+\vspace{9mm}
+\includegraphics[height=31mm]{graphics/Logo_BK.png}\par
+\vspace{9mm}
+{\bfseries REPORT\\\ReportType\par}
 \vfill
-\includegraphics[height=3.25cm]{graphics/Logo_BK.png}\par
+{\fontsize{16.5bp}{20bp}\selectfont\bfseries
+\hyphenpenalty=10000\MakeUppercase{\ThesisTitle}\par}
+\vspace{9mm}
+Major: \Major\par
 \vfill
-\textbf{REPORT\\\ReportType}\par
-\vspace{7mm}
-{\fontsize{17}{22}\selectfont\bfseries\MakeUppercase{\ThesisTitle}\par}
-\vspace{5mm}
-Specialization: \Major\par
+\hfill\begin{minipage}{.86\linewidth}
+\fontsize{15bp}{19bp}\selectfont\bfseries
+THESIS COMMITTEE: \Committee\par
+SUPERVISOR(s):\enspace\Supervisor\par
+\makebox[.92\linewidth][c]{-{}-{}-o0o-{}-{}-}\par
+STUDENT 1: \Leader\ (2353262)\par
+STUDENT 2: \AILead\ (2310846)\par
+STUDENT 3: \NetLead\ (2353196)\par
+\end{minipage}\par
 \vfill
-\begin{tabular}{@{}ll@{}}
-\textbf{PROJECT COMMITTEE:} & \Committee\\[4pt]
-\textbf{SUPERVISOR:} & \Supervisor
-\end{tabular}\par
-\vspace{2mm}---o0o---\par
-\begin{tabular}{@{}llr@{}}
-\textbf{STUDENT 1:} & \Leader & (2353262)\\[3pt]
-\textbf{STUDENT 2:} & \AILead & (2310846)\\[3pt]
-\textbf{STUDENT 3:} & \NetLead & (2353196)
-\end{tabular}\par
-\vfill
-\textbf{HO CHI MINH CITY, \DefenceDate}
-\end{center}
+HO CHI MINH CITY, \DefenceDate\par
+\vspace*{3mm}
+\endgroup

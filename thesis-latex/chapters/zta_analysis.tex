@@ -1,10 +1,10 @@
-\section{Access decisions over the lifetime of a session}\label{sec:lifecycle}
+\subsection{Access decisions over the lifetime of a session}\label{sec:lifecycle}
 The first authorization design used one protected action because it was possible to count the result. Extending it to a hospital requires deciding when trust evidence becomes stale. A subject can change responsibilities while a session is open. A device can move, a resource can change sensitivity, and a security operator can place a hold after the user has already opened the page. Each change invalidates a different assumption behind the original grant.
 
 NIST's implementation guidance presents multiple ways to realize zero trust \cite{practice}. A central lesson for this project is to describe the resource and the decision point before choosing products. A network admission check, an identity provider and a printer queue each see a different part of the transaction. None can independently establish every condition needed for a print action.
 
-\subsection{A comparison of role and attribute policies}
-In the simplest rule, membership of the lecturer role authorizes printing. This is easy to explain, easy to test and too broad if the institution has several printers with different purposes. Adding one role per printer, time period and building creates combinations that are difficult to maintain. Attribute-based access control permits the decision to include properties of the subject, resource, requested operation and environment \cite{abac}.
+\subsubsection*{A comparison of role and attribute policies}
+In the simplest rule, membership of the doctor role authorizes printing. This is easy to explain, easy to test and too broad if the institution has several printers with different purposes. Adding one role per printer, time period and building creates combinations that are difficult to maintain. Attribute-based access control permits the decision to include properties of the subject, resource, requested operation and environment \cite{abac}.
 
 For a proposed campus deployment, write $S$ for subject attributes, $R$ for the resource, $A$ for the operation and $E$ for environmental evidence. Let $M(S,R)$ express a current roster entitlement, $B(S,E)$ a sufficiently recent endpoint binding, $U(S,A,R,E)$ a fresh proof for this request and $H(E)$ an active restriction. For ordinary printing, a possible policy is
 \begin{equation}
@@ -22,14 +22,14 @@ Proof & Resource gateway for one pending action & A new job, an expired request 
 Restriction & Authorized incident handler & A new hold, dismissal, expiry or explicit recovery.\\
 \bottomrule\end{tabularx}\end{table}
 
-The executable system checks a local roster and a static inventory. The formula above describes the intended semantics at the point of use. It does not imply a live directory synchronization service. For example, removing a lecturer from an external directory will have no immediate effect if the running process retains an old local roster. A deployment test must measure how long that change takes to become effective.
+The separate review portal checks a local roster and a static inventory. The formula above describes the intended semantics at the point of use. It does not imply a live directory synchronization service. For example, removing a staff member from an external directory will have no immediate effect if the running process retains an old local roster. A deployment test must measure how long that change takes to become effective.
 
-\subsection{A counterexample to a single trust score}
+\subsubsection*{A counterexample to a single trust score}
 Suppose a workstation has a strong device identity and behaves normally. The user lacks a print entitlement. A weighted average of evidence might still cross an approval threshold if device and behaviour scores were given enough weight. Such a decision would undermine the resource owner's rule. In our formulation, a missing entitlement cannot be offset by another signal.
 
 The converse matters as well. A clinician with a valid entitlement may use an endpoint associated with an ambiguous alert. A direct conversion of the model's output into an immediate hard deny could interrupt time-sensitive work. The prototype makes application eligibility a set of explicit predicates and treats an anomalous score as evidence for a review. A future policy may require a fresh proof, an alternative managed terminal or a narrowly scoped hold depending on the resource.
 
-\section{Separating human, device and service identity}
+\subsection{Separating human, device and service identity}
 A browser session identifies a person under the chosen authentication process. A switch sees an attachment, and a data-centre application often sees another application as its immediate caller. Treating all three as a single kind of identity makes investigation difficult. A gateway can legitimately forward requests for many people. The address of the gateway does not uniquely identify the person who requested a document.
 
 \begin{figure}[!htbp]\centering
@@ -40,28 +40,28 @@ A browser session identifies a person under the chosen authentication process. A
 
 NIST SP 800-207A examines service identities and enforcement in cloud-native deployments \cite{sp207a}. Applying this idea to the hospital design gives each service a separate responsibility. The identity adapter receives the provider response. The policy process evaluates the job. A backend worker receives a narrowly scoped authorization to submit one item. The edge monitor can submit an observation without becoming an administrator of the queue.
 
-\subsection{Federated sign-in and local authority}
-The institutional account is useful because the university already manages enrollment and account recovery. The web flow should redirect the browser to the identity provider. The application should never ask a student to enter the institutional password into a locally hosted imitation of the provider. The callback must be bound to the initiating session. OAuth security guidance addresses redirect validation and the protection of the authorization flow \cite{oauth}.
+\subsubsection*{Federated sign-in and local authority}
+An identity provider can manage staff authentication independently of a resource gateway. In a browser-based deployment the user authenticates at the provider. The gateway must bind the callback to the initiating session and validate the redirect destination \cite{oauth}. The compact review prototype illustrates this pattern. The clinical gateway uses RADIUS instead.
 
-The reviewed configuration requests OpenID and email scopes and specifies the S256 code challenge method. The managed domain check excludes an unrelated domain. The effective user key is the provider subject within the configured provider. The subject must be joined with a roster record maintained by the institution. If multiple issuers are introduced, keying the roster by issuer and subject together avoids collisions between provider namespaces.
+The review portal configuration requests OpenID and email scopes and specifies the S256 code challenge method. The managed domain check excludes an unrelated domain. The effective user key is the provider subject within the configured provider. The subject must be joined with a roster record maintained by the institution. If multiple issuers are introduced, keying the roster by issuer and subject together avoids collisions between provider namespaces.
 
-A visitor may hold a valid managed account while lacking an entitlement. A staff member may also be a student. The current roster chooses a single role for each subject. Supporting simultaneous appointments would require an explicit rule for selecting a role and purpose for the current request. The most permissive role should not silently apply to every resource.
+A valid managed account can lack a particular entitlement. A staff member may hold several appointments. When these overlap, the application needs the purpose and role for the current request. Automatically selecting the most permissive role would grant access outside its intended context.
 
-\subsection{Assurance of the second factor}
+\subsubsection*{Assurance of the second factor}
 The local demonstration uses a code tied to a time interval. A one-time code demonstrates access to the shared secret under the verifier's assumptions. Entering the code manually does not cryptographically bind the proof to a particular relying party. Current digital identity guidance distinguishes phishing-resistant authentication from manually entered authenticator outputs \cite{auth}. The experiment therefore establishes an additional verification step without claiming a phishing-resistant deployment.
 
 A stronger design would consider an institutional authenticator bound to the intended origin. A recovery process for lost authenticators must have a defined owner, log the replacement and terminate previously authorized sessions when appropriate. No amount of protection on the normal path compensates for an unreviewed account recovery path.
 
 For service-to-service access, proof of possession is a separate question. RFC 9449 describes binding an OAuth token to a cryptographic key held by a client \cite{dpop}. Such a mechanism could be evaluated for a future alert service if it adopts OAuth. The existing lab uses its own configured sender credentials. A demonstration with one mechanism cannot establish the security properties of another.
 
-\section{Translating the application case to IoMT}
-A monitoring device cannot respond to an interactive browser prompt in the same way as a lecturer. Its expected behaviour is better expressed as a set of permitted services and directions. The Manufacturer Usage Description approach provides a standard way to communicate expected network use for a device class \cite{mud}. A hospital could use that information as an input to local policy after checking whether the declared services are appropriate for its own network.
+\subsection{Translating the application case to IoMT}
+A monitoring device cannot respond to an interactive browser prompt in the same way as a clinician. Its expected behaviour is better expressed as a set of permitted services and directions. The Manufacturer Usage Description approach provides a standard way to communicate expected network use for a device class \cite{mud}. A hospital could use that information as an input to local policy after checking whether the declared services are appropriate for its own network.
 
 \begin{table}[!htbp]\centering\singlespacing\caption{Candidate resource controls by principal type}\label{tab:principal}
 \renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.15cm}YY@{}}\toprule
 \textbf{Principal}&\textbf{Evidence before normal access}&\textbf{Response to uncertainty}\\\midrule
-Lecturer & Current assignment, session, fresh proof and unheld device & Ask for a fresh proof or deny the requested print job.\\
-Student & Current identity and enrollment & Preserve ordinary access while refusing an unassigned queue.\\
+Doctor & Current clinical assignment, active session and entitlement to the queue & Check current status before processing the request.\\
+Nurse & Active session and permission to view the sample observations & Preserve read access while refusing the prescription queue.\\
 Medical monitor & Registered asset, known attachment and approved telemetry destination & Investigate the asset while preserving required monitoring under clinical supervision.\\
 Imaging service & Authenticated service identity and permitted application route & Restrict the affected operation using an approved continuity procedure.\\
 Security operator & Dedicated privilege and current case scope & Require a recorded decision, expiry and separate recovery check.\\
@@ -69,12 +69,12 @@ Security operator & Dedicated privilege and current case scope & Require a recor
 
 For a medical monitor, the project ACL permits a small collection of service paths. To turn this into a device-specific policy the team would need to identify which path each device actually requires. The presence of a single telemetry service in a VLAN does not justify granting every device access to every service address. A device inventory should record model, expected peers, support status and a clinical owner for exceptions.
 
-\subsection{Imaging and availability}
+\subsubsection*{Imaging and availability}
 NIST's PACS practice guide provides a relevant example of protecting medical imaging workflows \cite{pacs}. A scan transfer and an abnormal upload can both produce large flows. Direction, approved service identity, modality and time context can help an operator interpret an alert. Patient identifiers or image contents would introduce a much greater data-handling burden and are outside the proposed detector contract.
 
 A realistic pilot should distinguish interruption of a new job from interruption of a transfer already in progress. A temporary deny placed on a workstation may terminate a useful operation that the detector never examined. The review interface should show the affected services and available alternatives. This is especially important where a device has no immediate substitute.
 
-\subsection{Exceptional access and accountability}
+\subsubsection*{Exceptional access and accountability}
 A hospital-specific emergency path would require a named decision owner and explicit scope. An exception should identify the resource, operation, responsible subject and expiration. The team should record the reason and arrange retrospective review. General elevation of a user across all devices would exceed the stated need.
 
 The project has no tested emergency authorization function. A safe next experiment is to use simulated resources and compare three cases, ordinary permission, an approved limited exception and an expired exception. The test should show that a temporary permission for one resource leaves all unrelated policies unchanged. Such evaluation belongs to system design review before consideration of any clinical use.

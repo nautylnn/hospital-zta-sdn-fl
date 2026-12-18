@@ -1,9 +1,21 @@
-\chapter{System architecture and centralized AI baseline}\label{ch:integration}
-\input{chapters/network18}
-\section{Two network scales}
-The campus design answers where controls belong in a multi-building hospital. The review topology answers whether a decision reaches its intended enforcement point in a small, inspectable environment. These deployments share an access-policy objective. They have different switching technologies and different management networks. This chapter records the mapping and its limits.
+\chapter{Integrating intrusion detection with zero trust and SDN}\label{ch:integration}
+\section{Hospital system architecture}
+The clinical network has two sources of change. A staff member can lose permission to use a resource, and a device can exhibit traffic that warrants investigation. The first event originates in an access policy. The second originates in a sensor. Both may affect the same workstation. The architecture keeps their evidence separate until the gateway or the network operator can identify the affected session and attachment.
 
-\subsection{Campus design and its source of truth}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/clinical.pdf}
+\caption[Hospital detection, authorization and enforcement]{Hospital system design. Training exchanges model parameters. Inference supplies a scored observation to the policy service. The lower path shows how a decision would reach a gateway or a switch. Server addresses denote planned roles in the campus inventory \cite{campus}.}
+\label{fig:clinical}
+\end{figure}
+
+\subsection{Logical roles and deployment boundaries}
+The campus inventory places four server roles in VLAN 200. The control service at 192.168.200.10 owns the policy decision and network administration functions. The coordinator at 192.168.200.11 manages the training model. The application server at 192.168.200.12 provides service endpoints. The security operations host at 192.168.200.13 supplies identity and monitoring functions in the design \cite{campus}. These addresses identify logical destinations. The compact lab consolidates roles to fit the available memory. The main repository defines the responsibilities in \pname{design/network_spec.yml}. The alert and action fields come from \pname{contracts/alert_schema.json} and \pname{contracts/enforcement_schema.json}.
+
+\input{chapters/network18}
+\subsection{Two network scales}
+The campus layout and the compact network have distinct management subnets and switch implementations. The following inventories define the mapping used to interpret the two layouts.
+
+\subsubsection*{Campus design and its source of truth}
 The main repository uses \pname{design/network_spec.yml} for VLAN names, virtual gateways, access lists and server roles \cite{campus}. Inventory variables specialize management addressing. The provisioning playbooks use this intent to render switch configuration. The EVE-NG lab file describes which interfaces are actually connected. A complete deployment requires agreement between these two representations.
 
 \begin{figure}[!htbp]\centering
@@ -31,18 +43,41 @@ The seven switching nodes comprise a pair of cores, two building switches, a med
 999 & Management & Inventory-specific & Outside list\\
 \bottomrule\end{tabularx}\end{table}
 
-\subsection{Gateway redundancy and the medical-device subnet}
+\subsubsection*{Gateway redundancy and the medical-device subnet}
 The virtual address on the routed segments is the first host address. The two cores use distinct addresses ending in .2 and .3. A preferred priority of 150 and peer priority of 100 distributes preferred gateway ownership across the cores. The design pairs spanning-tree root selection with routed gateway placement. These are configuration choices. Observing failover would require recording which core is active before and after a controlled loss and counting lost probes.
 
 VLAN 300 uses 192.168.180.0/24 and HSRP group 30. Treating the VLAN number as the third octet would produce an invalid address. The example illustrates why automation should read the declared prefix and group rather than derive them from a naming convention. DHCP relay points toward the service host at 192.168.200.12 on the segments that declare a helper.
 
 The allowed data trunk list contains ten VLANs. It excludes 210 and 999. In the examined step-one lab, the DMZ switch has only its management interface connected. The design cannot demonstrate a public application path until the separate firewall and application links are present. Adding the DMZ to every campus trunk merely to satisfy a connectivity test would change the intended isolation.
 
-\section{Static policy and service placement}
-\subsection{Three distinct routed policies}
+
+
+\input{analysis/pipeline_note}
+\section{Zero trust enforcement in the clinical network}
+\subsection{One clinical VLAN, two resource decisions}
+A doctor and a nurse sign in through the same clinical gateway. In the campus code, the login handler delegates authentication to FreeRADIUS and reads the role from the returned \pname{Filter-Id}. The gateway records the role with the session. Every subsequent request for vital signs or printing checks whether the session exists and whether it has been placed on hold \cite{securityops}.
+
+\begin{table}[!htbp]\centering\singlespacing
+\caption{Clinical gateway behaviour derived from the source code}\label{tab:clinical}
+\renewcommand\arraystretch{1.22}\begin{tabularx}{\linewidth}{@{}L{3.7cm}YY@{}}\toprule
+\textbf{Session at request time}&\textbf{Read sample vital signs}&\textbf{Request prescription printing}\\\midrule
+No valid session & Reject with HTTP 401. & Reject with HTTP 401.\\
+Active nurse & Return the sample observations. & Refuse the operation with HTTP 403.\\
+Active doctor & Return the sample observations. & Contact the configured CUPS endpoint.\\
+Quarantined session & Refuse the operation with HTTP 403. & Refuse the operation with HTTP 403 before contacting CUPS.\\
+\bottomrule\end{tabularx}\end{table}
+
+There are three limits to the claim in Table~\ref{tab:clinical}. First, the clinical VLAN is a session attribute in the gateway code. Verifying admission at a physical access point would require a separate observation. Second, the authorized print route issues an HTTP GET to the root of the CUPS service on port 631. The response can demonstrate contact with the service. A completed prescription job would require a print submission, a queue identifier and a final job state. Third, the quarantine route toggles the session status in a demonstration. An audit entry referring to an alert does not prove that a trained detector invoked the route.
+
+\subsection{Rechecking access over time}
+A user who signs in successfully can later become ineligible. In the current code a changed local quarantine flag is visible to the next protected request. The original role remains in the session. A modified directory record therefore requires its own refresh mechanism. A deployment should assign a validity period to both the identity decision and the device binding. On expiry the gateway must obtain current evidence before accepting the next sensitive operation. During the check, the network should preserve the device's path to authentication and any essential monitoring service.
+
+An independent review application uses synthetic accounts, a second authentication step and a simulated print destination. It tests whether a fresh proof can still lead to denial and whether repeated approvals generate a duplicate job. Appendix~\ref{app:pilot} documents these fixtures. Their measurements apply only to that application.
+\subsection{Static policy and service placement}
+\subsubsection*{Three distinct routed policies}
 The guest policy permits a DHCP exception to the service host and denies internal address ranges. A final permit allows traffic outside those exclusions. The result depends on both rule order and a working upstream route. An address lease demonstrates only that the client obtained configuration. A separate guest-to-internal test is necessary to validate isolation.
 
-The clinical policy denies access to the management prefix and permits other IP traffic. Its scope is deliberately broader than a per-application policy. The clinical segment alone cannot enforce the lecturer-only print rule. The portal must distinguish the two principals, and the network must keep unmanaged routes to the backend out of reach.
+The clinical policy denies access to the management prefix and permits other IP traffic. Its scope is deliberately broader than a per-application policy. The clinical segment alone cannot enforce the restriction on prescription printing. The portal must distinguish the two principals, and the network must keep unmanaged routes to the backend out of reach.
 
 The IoMT policy includes gateway-control and DHCP exceptions, TCP services 8080, 443 and 1883 at 192.168.200.12 and TCP 1514 and 1515 at 192.168.200.13. A final logged denial closes other paths. An ACL exception only describes a permitted transport route. Authentication, encryption, service readiness and message acceptance are additional checks.
 
@@ -55,17 +90,17 @@ The IoMT policy includes gateway-control and DHCP exceptions, TCP services 8080,
 192.168.200.13 & Security operations and log collection & Correlated event with timestamp and originating service.\\
 \bottomrule\end{tabularx}\end{table}
 
-\subsection{Application boundary}
+\subsubsection*{Application boundary}
 The campus application exposes a FastAPI service with a patient-list route, telemetry submission and retrieval, and a browser interface. The application uses demonstration credentials and data. Its service labels describe the purpose of the exercise. A response from the example route cannot establish clinical interoperability or compliance with a medical record standard.
 
 An independent test should request an authorized dummy record, compare the response with a request lacking a valid application credential and correlate the two events with logs. For an IoMT sender, the relevant test is submission and readback of a synthetic measurement with an identifier. A successful TCP handshake cannot reveal whether the payload passed validation or reached storage.
 
-\subsection{Provisioning order and verification}
+\subsubsection*{Provisioning order and verification}
 The repository separates core configuration, server preparation, hospital applications and verification into numbered playbooks. A safe deployment sequence starts with an inventory review, a check of the management route and retention of the last known configuration. It then creates the VLAN and trunk state, applies routed policies, verifies gateway reachability and finally checks applications.
 
 A useful second pass compares the desired state with the first pass. Repeated changes may reveal an ordering mismatch, an unsupported command or an unstable template. No claim of idempotence can be made from the presence of a playbook alone. Appendix~\ref{app:checks} lists the readbacks needed to demonstrate a stable deployment.
 
-\section{The compact EVE-NG design}
+\subsection{The compact EVE-NG design}
 The integration branch defines an alternative six-node topology in \pname{Hospital-Review.unl} \cite{integration}. Two dedicated switches use separate untagged access networks to represent the first floors of buildings A and B. The data-centre guest combines several logical roles. It is important to distinguish a guest's logical addresses from independently isolated physical computers.
 
 \begin{figure}[!htbp]\centering
@@ -87,28 +122,8 @@ The workstation configuration allocates 8,192 MB and six virtual CPUs to the enc
 
 The management network for this smaller layout is 10.99.0.0/24. The campus \pname{lead_lite} inventory instead refers to 192.168.5.0/24 for management. Moving an address list from one environment into the other without changing the control host and interface mapping could disconnect management. The access network identifier in an alert describes a logical zone in this test. It is not a measurement of an 802.1Q tag.
 
-\section{Authorization for a protected print job}
-\subsection{The request as a state machine}
-The print gateway is the point at which an interactive challenge can be presented. A printer generally has no way to display a web prompt on an arbitrary workstation. The user initiates the transaction through the portal. The backend is represented by a controlled sink. The gateway keeps session state and a time-limited pending request, checks the submitted proof and then evaluates the role.
 
-\begin{figure}[!htbp]\centering
-\includegraphics[width=\linewidth]{graphics/print.pdf}
-\caption[Decision path after a valid login]{Decision path after a valid login. Expired or reused proofs terminate the request before release.}
-\label{fig:print}
-\end{figure}
-
-In demonstration mode the roster maps a subject to a laboratory IP. In an institutional configuration a verified identity would be linked to a subject in the roster and the service would rely on its trusted network view of the client. A reverse proxy must preserve the original source through an explicitly trusted path. Accepting an arbitrary address supplied by the browser would invalidate endpoint checks.
-
-The TOTP verifier uses a 30-second time step. A uniqueness constraint on the pair of subject and tick prevents a second use in the same step. A pending request has a longer lifetime, 120 seconds. The longer period gives the user time to complete the challenge. It does not extend the validity of an already used code. The portal also checks a session-bound anti-forgery value on state-changing forms.
-
-\subsection{A fair authorization comparison}
-The instructor and student cases should use the same resource, normal endpoint state and a valid challenge. The student receives a refusal even after successful verification. The instructor can proceed once. Repeating that confirmation must not create a second job. If a student submits an invalid code, a failure demonstrates the challenge check but gives no information about the role decision.
-
-The institutional sign-in adapter checks the managed domain, verified email and stable subject after handling the provider response. A missing roster assignment denies access. The local test uses simulated claims. A live institutional sign-in still requires an approved client registration, redirect URI, test identities and institutional consent. The design leaves password entry with the identity provider.
-
-The protected job is a post-admission action. Authentication before obtaining network access would require a suitable access authenticator and an admission service, for example a separately tested 802.1X deployment. The review network uses assigned endpoints. The report therefore treats network admission and resource authorization as separate milestones.
-
-\section{Revision-controlled switch policy}
+\subsection{Revision-controlled switch policy}
 The policy file in \pname{design/print_policy.json} selects an allowed profile. The program reads the policy from the resolved Git commit, validates its shape and presents a preview to the operator. The operator must approve a current preview. A plan expires after 120 seconds. A change of revision requires a new preview.
 
 The \texttt{isolated} profile installs a default drop and four permitted directions per endpoint. Two rules handle IP frames between an identified access port and the gateway. Two handle address resolution between the same parties. The inventory supplies the port, source address and gateway identity. A peer-to-peer frame fails to match the intended gateway path. The \texttt{hold} profile omits the endpoint permits, leaving the baseline denial.
@@ -125,161 +140,38 @@ The policy helper validates unique ports, addresses and MAC values before constr
 A Git pull by itself only changes files. The switch state changes through the approved apply operation. The current integration uses Open vSwitch management commands and a restricted helper. The campus Ansible path and a proposed persistent controller are separate control mechanisms. Each should have an explicit owner for any table it manages.
 
 
-\section{Centralized detection pipeline}\label{ch:learning}
-Each corpus supports its own experiment. First identify the observation unit and label scope. Then split the observations, fit preprocessing on training records, compare candidates using validation data and report the frozen evaluation. The five-class diagnostic on Edge-IIoTset is an additional test of subtype confusion. The grouped TON study uses a different preparation contract, documented in Appendix~\ref{app:pilot}.
+
+
+\section{From an IDS alert to a controlled IPS action}
+\subsection{Message contracts and authority}
+The campus repository defines an alert and an enforcement action in two schemas \cite{campus}. The alert carries an identifier, timestamp, edge identifier, switch datapath identifier, source MAC and IP addresses, destination IP, VLAN, attack type, confidence and model round. These fields serve different purposes. The model round explains which classifier produced a score. The addresses and switch identify a candidate target. The timestamp bounds the lifetime of that attribution.
+
+The enforcement schema carries the alert identifier forward with a decision, switch, match addresses, VLAN, lifetime, priority and reason. Its vocabulary permits \pname{ALLOW}, \pname{RATE_LIMIT}, \pname{QUARANTINE} and \pname{RELEASE}. Declaring four decisions in a schema does not establish that all four reached a switch. The compact test exercises a narrower, operator-approved restriction. The proposed controller must resolve the current attachment independently before accepting any action. A stale binding should leave the network unchanged.
+
+\input{chapters/trust}
+\subsection{From a score to a reversible response}\label{sec:response}
+\subsubsection*{Binding and freshness}
+The exported scorer receives directional counters corresponding to the contract in Table~\ref{tab:features}. The adapter converts the duration and derives the additional fields. The integration assumes seconds in the source duration and translates to milliseconds. Verification against original packet timestamps remains important because the same conversion in two programs can give matching but incorrect values.
+
+A score at or above the detector threshold can produce an alert. The portal checks sender authorization, required fields, finite score, event identity, age and the declared endpoint against its inventory. The time check accepts timestamps up to 90 seconds old and allows five seconds of forward clock difference. The switch identifier, zone, address and attachment must be mutually consistent. A unique alert identifier supports duplicate rejection.
+
+An eligible high score creates a proposal for human review. The tested configuration uses 0.80 for this second decision. The implementation contains a fallback of 0.90 when the setting is absent. A reproduction record must preserve the effective configuration alongside the model. A status of HTTP 202 indicates acceptance of the proposal. At this stage the endpoint can still communicate.
+
+\subsubsection*{Bounded intervention and recovery}
+For an approved laboratory example the target is 192.168.10.152 on OVS-A, port 2. The helper adds two priority-500 drop entries with a 60-second hard timeout. One covers ingress on the attachment and the other traffic toward the bound MAC. These entries take precedence over the priority-100 forwarding permits. The application records a temporary hold. A control endpoint at 192.168.10.151 remains outside the selected restriction.
 
 \begin{figure}[!htbp]\centering
-\includegraphics[width=\linewidth]{graphics/workflow.pdf}
-\caption[Centralized benchmark workflow]{Each corpus is processed independently. Redrawn from the team study \cite{phase}.}
-\label{fig:workflow}
+\includegraphics[width=\linewidth]{graphics/act.pdf}
+\caption[Supervised response path for a qualifying alert]{Supervised response path for a qualifying alert. A lower score or a rejected proposal leaves switch state unchanged.}
+\label{fig:act}
 \end{figure}
+The application and switch use separate state. A switch receipt might arrive after the application hold begins. Expiry should therefore be tested at both layers. In a distributed deployment the operator should also verify whether the endpoint moved during review. A stale attachment can refer to a different user even when the original alert was valid.
 
-A binary target maps only benign and designated DDoS records to the two classes. Other attack families are excluded rather than relabeled. In the diagnostic five-class task the positive class on Edge-IIoTset is resolved into HTTP, ICMP, TCP and UDP DDoS. This makes it possible to determine whether a small aggregate error rate conceals a difficult subtype.
+The control objective is intentionally narrow. A bounded action on a test workstation is appropriate for the demonstration. A device supporting clinical monitoring would require service-aware safeguards, a documented escalation path and an assessment of whether interruption creates greater harm than observation. The present experiment gives no authority to isolate such equipment.
 
-\section{Audit and preprocessing}
-\subsection{Preserving the distinction between repetitions and duplicates}
-Two identical raw rows in an export could be repeated exports of the same observation. Removing exact duplicates before removing identifiers helps keep those rows from crossing a random split. If identifiers are removed first, two genuine observations with identical retained counters can collapse into one. Repetitions are especially informative when a traffic source produces many similar records.
-
-The team reports raw duplication of 11.69\% in CICIDS2017 and 9.75\% in TON\_IoT \cite{phase}. These figures motivate an audit before training. Raw deduplication does not guarantee that equivalent feature vectors, neighbouring packets or records from the same host are separated. The second experiment addresses one of those dependencies explicitly.
-
-\subsection{Removing accidental predictors}
-In 17 text columns of Edge-IIoTset the team observed two different representations of absent values, the strings \texttt{0} and \texttt{0.0}. If a categorical encoder treats those as separate values, it can encode an export convention linked to the label. Numeric canonicalization and exclusion of payload-like text remove this route to prediction. A useful negative control would train a model on missingness indicators alone and inspect any unexpected predictive strength.
-
-A protocol-specific example illustrates the order of operations. Edge-IIoTset contains fields that signal whether a TCP, UDP or ICMP header was present. The pipeline raises three indicator flags before excluding raw checksums, stream indices and sequence fields. The indicator describes the observed protocol. The raw values could encode a particular captured connection. Protocol flags should be validated against a decoded packet sample before using them in a different parser.
-
-Several TON fields encode missing data as a literal dash. Treating the dash as a valid application category produces a feature whose meaning depends on the exporter. The audit identifies sixteen application fields with over 99.8\% missingness. The exclusion group also contains a query field that can reveal a laboratory-specific name. Appendix~\ref{app:audit} distinguishes this exclusion from the decision to drop fields solely for a restricted feature experiment.
-
-\subsection{Fitting the transformations}
-The benchmark uses approximately 70\%, 15\% and 15\% for training, validation and test. The Day 3 guide describes stratification by subtype with a default random state of 42. The split precedes estimation of imputation values, category vocabularies, constant-column filters and scaling statistics. Engineering rules fixed in advance, such as excluding labels, are applied consistently.
-
-For a continuous column $j$ with a finite observation $x_j$, the reported transformation is
-\begin{equation}
- u_j=\operatorname{sign}(x_j)\log(1+|x_j|),\qquad
- z_j=\frac{u_j-\mu_{j,\mathrm{train}}}{\sigma_{j,\mathrm{train}}}.
-\end{equation}
-A negative input retains its sign. A zero remains zero before standardization. Training columns with zero variance must be removed or handled before the division. A non-finite rate from a zero-duration flow must pass through the chosen missing-value rule before the logarithm. Using the true class to impute such a rate would create a dependency unavailable at inference.
-
-A critical handoff is the fitted transform. A separately trained edge client might have never seen a categorical value common at another site. An agreed vocabulary with an unknown category preserves dimensionality. A common numerical scale or a defined reconciliation step is also needed. The small federated experiment avoids fitting incompatible scalers by using a fixed numerical map for every client.
-
-\section{Feature availability as an experiment}
-The benchmark retains three representations. \emph{Full} includes cleaned offline fields. \emph{Restricted} keeps the team's candidate L3/L4 fields and selected service ports. \emph{Port-free} removes those service ports. The candidate sets reflect the available export. They have different dimensions and do not yet form one interchangeable schema.
-
-\begin{table}[!htbp]\centering\singlespacing\caption{Input dimensions following preprocessing and feature restriction}\label{tab:width}
-\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}\toprule
-\textbf{Corpus}&\textbf{Raw}&\textbf{Full}&\textbf{Restricted}&\textbf{Port-free}\\\midrule
-Edge-IIoTset&63&46&13&11\\
-TON\_IoT&44&46&23&22\\
-CICIDS2017&79&62&48&47\\
-\bottomrule\end{tabularx}\end{table}
-
-For the full Edge representation, removing 35 of 46 transformed inputs leaves eleven. For CICIDS2017 the corresponding reduction is fifteen of 62. A comparison of the first and third columns of model scores therefore combines different interventions across the corpora. The within-corpus comparison between restricted and port-free models is more specific because the removed fields have a narrower interpretation.
-
-The term \emph{live-compatible} in the original study refers to intended field availability. Some exporters count IP bytes, others count payload bytes, and connection state can depend on timeout behaviour. Two fields can have the same label and disagree systematically on short flows. Before training a single model across corpora, the same packet capture should pass through one common meter and a reference decoder. The comparison should include reverse traffic, empty payloads, missing replies and timer expiry.
-
-\section{Centralized reference models}
-\subsection{From simple baselines to nonlinear interactions}
-The majority baseline establishes how the score behaves when only prevalence is known. Logistic regression asks how far a linear boundary can go after preprocessing. A random forest and two boosted-tree implementations, LightGBM and XGBoost, model interactions among rates, sizes and flags. Their results help determine whether the extra complexity of a neural network has a measurable benefit.
-
-There is a separate constraint for federation. The parameters of two dense layers initialized from the same model have corresponding positions. Independently grown trees can partition the input space in different ways. Directly averaging their split thresholds by position would have no general interpretation. We therefore retain trees as centralized references and use a dense network for the executable FedAvg experiment. Other federated tree algorithms would need a separate protocol.
-
-\subsection{Neural architecture comparison}
-The benchmark examines four neural architectures. IDSDNN consumes the entire transformed vector in fully connected layers. IDS1DCNN applies filters along the feature axis. IDSBiLSTM uses a two-layer bidirectional recurrent design. IDSCNNBiLSTM uses convolution and pooling before recurrence. The four architectures share an input observation unit for a given dataset.
-
-\begin{figure}[!htbp]\centering
-\includegraphics[width=\linewidth]{graphics/models.pdf}
-\caption[Neural processing paths and the hybrid tensor shape]{The sequence axis indexes fields within a record. Adapted from the team study \cite{phase}.}
-\label{fig:models}
-\end{figure}
-
-The Day 6 guide gives a concrete transformation for the 46-field hybrid. With batch size $B$, the input is reshaped to $(B,1,46)$. A convolution with 32 channels, kernel width three and padding one retains length 46. Pooling by two gives $(B,32,23)$. Permuting axes gives $(B,23,32)$ to a recurrent layer configured with the batch dimension first. A shape check catches many implementation errors, although a permutation of two named input fields can still go unnoticed.
-
-The guides describe adaptive optimization, a learning-rate schedule, mixed precision and validation-based tuning. Day 8 reports a 100-trial Optuna study with a Tree-structured Parzen Estimator and median pruning. The selected hybrid reduces the recurrent hidden width to 16. This configuration belongs to the tuning record. It should not be transferred to a different input dimension without its associated trial manifest.
-
-\subsection{Error analysis before model selection}
-For an observation with known subtype, a false negative can be assigned to that subtype after prediction. The team compared the validation misses of two model families by row identity. The intersection counts errors that a simple choice between those models would leave unresolved. Inspecting the original lengths and flags of these rows is more informative than comparing aggregate scores to another decimal place.
-
-An informative extension is a controlled new input. For each ambiguous packet, a causal meter can append the running number of preceding packets, elapsed time and response activity available at the decision time. Comparing that representation with a completed connection reveals the cost of waiting for future evidence. No completed-flow result in this report is interpreted as early detection.
-
-\section{Models for tabular network observations}
-A multilayer perceptron combines the fields of an observation in a dense layer. For a single hidden layer with $h$ units, the output is
-\begin{equation}
- p=\sigma\!\left(v^\top\max(0,W x+b)+c\right), \qquad
- \sigma(z)=(1+\exp(-z))^{-1}.
-\end{equation}
-A binary network with $d$ inputs has $dh+2h+1$ trainable scalars under this parameterization. This count makes a useful reference when comparing larger neural models. It excludes optimizer state and serialization.
-
-A one-dimensional convolution shares weights across adjacent positions. A recurrent network processes ordered inputs through a hidden state. A bidirectional LSTM combines forward and reverse passes over the available sequence. In the team's benchmark the positions are fields within one record. A backward pass can see the last field because the entire record is already available. It cannot reconstruct later network events that were never observed. Reordering the columns and retraining is a direct test of whether a claimed advantage depends on arbitrary adjacency.
-
-\subsection{Training objective and calibration}
-For a binary label $y$, a weighted cross-entropy objective can be written
-\begin{equation}
- \ell=-\alpha y\log p-(1-y)\log(1-p).
-\end{equation}
-At a fixed input with true positive frequency $q$, the optimum under this weight is $\alpha q/(1-q+\alpha q)$. For $q=0.10$ and $\alpha=9$, this equals 0.50. The example explains why a score from a weighted model cannot automatically be read as an event probability. Calibration must be checked on observations representative of the intended workload \cite{calib}.
-
-Focal loss downweights well-classified observations through a factor $(1-p_t)^\gamma$, where $p_t$ is the score assigned to the correct class \cite{focal}. It can increase emphasis on ambiguous examples. If two labels share almost identical inputs, the extra emphasis can also raise benign errors. Chapter~\ref{ch:results} examines this effect using HTTP DDoS recall and the benign false positive rate together.
+\input{chapters/handoff}
+\input{chapters/failure}
 
 
-\section{Building the grouped TON baseline}\label{sec:toncentral}
-A separate run provides confusion counts for a small centralized neural network \cite{run}. It answers a narrower question than the three-corpus comparison. Can a single learner classify the chosen TCP and UDP observations using only six fields? The experiment measures performance under a fixed feature budget so that later comparisons can change the training method without also changing the inputs.
-
-\begin{figure}[!htbp]\centering
-\includegraphics[width=\linewidth]{graphics/split18.pdf}
-\caption[From grouped TON observations to a centralized classifier]{Data partitioning and model selection for the six-input centralized MLP. The upper arrows allocate observations. The lower arrows carry the fitted model and then the selected threshold. Counts follow the archived run \cite{run}.}
-\label{fig:split18}
-\end{figure}
-
-The six inputs describe duration, the two directional packet counts, the two directional IP byte counts and whether the transport is UDP. Two observations with the same six entries must stay in one partition, even if their labels differ. This preserves the ambiguity the learner will face. Eleven groups contain more than one label. The resulting 34,870 groups retain all 69,876 eligible records, so a frequent pattern still contributes more to the reported row-level score than a rare pattern.
-
-The trainer pools all 36,740 training rows. It scores 12,125 validation rows to select the decision threshold that maximizes positive-class $F_1$. For this model the selected cutoff is approximately 0.502826, with validation $F_1$ of 0.9498. The final score uses the 21,011 remaining records. The archive identifies the classifier as \pname{central_mlp_base}. Its confusion counts are independent of the later threshold used to send a proposal to a human reviewer.
-
-The split tests generalization to unseen input vectors. Because 37 source addresses occur in both training and test, it leaves open how the model performs at a new installation. A host-disjoint replication would have to resolve groups shared across multiple addresses before fitting any model.
-
-\section{Federated IDS design for the next implementation}\label{sec:designfl}
-The Phase 1 design defines a local training interface for a common network. Each site needs the same input order, layer shapes, preprocessing version and label vocabulary. A coordinator issues a versioned initialization and an evaluation schedule. A client trains on its own eligible records and returns an update, the number of eligible training examples and the model version. An incompatible client should be excluded from that round with a recorded reason. The site keeps raw captures, host mappings and local exclusions under its own control.
-
-Xu and Qian examine the application of zero trust to edge AI and federated learning \cite{xu25}. In this design the authority to contribute weights is distinct from permission to request an access change. The training service should accept updates only for the issued round. The policy service should evaluate an observation against the active model and an independently maintained endpoint binding. A delayed client must not cause the gateway to accept an obsolete policy.
-
-\begin{figure}[!htbp]\centering
-\includegraphics[width=\linewidth]{graphics/flplan.pdf}
-\caption[Proposed client and coordinator interfaces]{Phase 1 federated IDS design. The diagram specifies the data boundary and a candidate update cycle for Phase 2.}
-\label{fig:flplan}
-\end{figure}
-\section{Federated optimization}
-Suppose client $k$ stores a set $D_k$ with $n_k$ labeled examples. Let $N=\sum_k n_k$ and let $\ell$ be a binary classification loss. The empirical objective is
-\begin{equation}
- F(w)=\sum_{k=1}^K\frac{n_k}{N}F_k(w), \qquad
- F_k(w)=\frac{1}{n_k}\sum_{(x,y)\in D_k}\ell(f_w(x),y).
-\end{equation}
-In a synchronous round, the server sends a common $w_t$ to participating clients $S_t$. Each returns parameters $w_{t+1}^{(k)}$ after local optimization. FedAvg combines them according to the number of contributing observations \cite{fedavg}.
-\begin{equation}\label{eq:fed}
- w_{t+1}=\sum_{k\in S_t}\frac{n_k}{\sum_{j\in S_t} n_j}w_{t+1}^{(k)}.
-\end{equation}
-The rule requires corresponding tensors with the same meaning. Two models can have identical widths and incompatible inputs. A swap of response bytes and response packets preserves tensor shape and changes the meaning of the first layer. Every participant therefore needs an ordered schema and a transform version in addition to the parameter shapes.
-
-\subsection{Heterogeneity and client drift}
-Each local optimizer visits examples drawn from its own distribution. A client with few malicious examples may repeatedly update the model in a direction that favours the benign class. Weighting by record count gives that client substantial influence if it has many records. Equal weighting would answer a different question about the importance of a typical site. The choice should reflect who incurs the costs of mistakes.
-
-FedProx adds a term $\mu\lVert w-w_t\rVert_2^2/2$ to the client objective \cite{fedprox}. This discourages large departures from the broadcast model. SCAFFOLD instead uses control variates to correct drift \cite{scaffold}. Either could be compared with FedAvg using a frozen partition and a common communication budget. The run available here establishes the FedAvg reference only.
-
-\subsection{Privacy and the scope of a claim}
-Retaining training examples at the client reduces routine transfer of raw records. The update itself still contains information about the local objective. Published work on gradient leakage demonstrates why visibility of optimization signals is relevant to confidentiality \cite{leak}. The risk depends on the type of update, aggregation protocol and adversary. The current experiment makes no quantitative privacy guarantee.
-
-For a multi-institution deployment, participant authentication, transport confidentiality, access to individual updates and retention of model versions require separate decisions. Secure aggregation would limit what the coordinator can inspect, which also affects how it could investigate an anomalous contributor. A privacy claim would require an explicit threat model and a measured or formal bound. Process isolation on one computer supplies neither.
-
-\section{Position relative to earlier work}
-Javeed and colleagues connect federated intrusion detection and zero trust in an IoT setting \cite{javeed}. Their combination motivates a further engineering question. What information must accompany an alert before an operator can act on it at a switch? This question shifts attention from the model's output alone to the relationship between an observed flow and an attachment.
-
-\begin{table}[!htbp]\centering\singlespacing\caption{Relationship between prior methods and the project}\label{tab:related}
-\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.4cm}YY@{}}\toprule
-\textbf{Reference}&\textbf{Principle adopted}&\textbf{Boundary examined here}\\\midrule
-Rose et al. \cite{nist} & Resource-specific decision and enforcement roles & A verified student and lecturer receive different results for the same action.\\
-McMahan et al. \cite{fedavg} & Sample-weighted local updates & A strongly skewed three-client split with a centralized comparator.\\
-Li et al. \cite{fedprox} and Karimireddy et al. \cite{scaffold} & Methods to address divergent client updates & Candidate controls for a future multi-seed comparison.\\
-Javeed et al. \cite{javeed} & Joint study of IoT detection and zero trust & Separate tests for feature availability, alert binding and expiry.\\
-Guo et al. \cite{calib} & Assess confidence independently of classification & Preserve separate detection and operator review thresholds.\\
-\bottomrule\end{tabularx}\end{table}
-
-\input{analysis/pipeline_note}
-
-The specific contribution of this study is an inspectable connection between these decisions. We report the observations lost when the review threshold is raised, the fields needed to bind a proposal to a switch, and the tests required before interpreting software traces as a deployment result.
+\subsection{Conditions for automatic response}
+Automatic enforcement would remove the operator's opportunity to catch a misidentified device. Before enabling such a policy we would require a current attachment, a permitted action for that class of equipment, a bounded lifetime and an independent service probe. A missing receipt or conflicting inventory would leave the observation in review. A release must restore only the previous authorized baseline. Chapter~\ref{ch:results} separates the evidence for those individual steps from the measurements needed to evaluate the complete response.

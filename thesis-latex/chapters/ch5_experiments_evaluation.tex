@@ -1,5 +1,5 @@
-\chapter{Initial implementation results and conclusions}\label{ch:results}
-\section{Evaluation design}
+\chapter{Experimental setup and performance evaluation}\label{ch:results}
+\section{Experimental environments}
 This chapter distinguishes three kinds of result. The centralized benchmark tables reproduce the recorded AI study \cite{phase}. The integration metrics come from the final 14 December run \cite{run}. An additional analysis for this report recomputes scores from the two exported models, compares paired decisions and examines sensitivity to repeated feature groups. It requires neither model fitting nor access to any institution's network.
 
 \subsection{Checking the campus design before deployment}
@@ -7,6 +7,19 @@ A local rerun of the campus design validator on 17 December used the same Python
 
 The output is retained in \pname{evidence/design-check.txt}. A consistent inventory gives the operator a starting point for comparing a switch with its intended state. It cannot confirm that any device received that state. The local run covers one validation step of the workflow. A complete hosted workflow result would also require the other jobs and their run record.
 
+
+
+\subsection{Network and policy experiments}
+The campus configuration uses EVE-NG. We use the switch interface inventory in Appendix~\ref{app:checks} to identify the expected paths. The separate local exercise used two Open vSwitch instances with dummy interfaces and an application server. That setup can show which output a rule selects for given inputs. It cannot measure a patient's experience of a service or establish propagation delay across a running campus.
+
+\subsection{Training and traffic inputs}
+The centralized study uses the cleaned matrices described in Chapter~\ref{ch:learning}. The feasibility run uses three local subprocesses and sample-weighted updates with different client distributions. The inventory reserves a role for a future Flower coordinator, while the archived experiment performs the aggregation within its own program. Performance measurements below refer to the implementation that produced the records.
+
+For the software response test the adapter takes selected held-out flows, transforms their fields and attaches laboratory identities. The input to the policy process is a replayed observation. No live attack traffic or clinical data were required. A recorded flow can exercise the decision interface even though it cannot reproduce the queueing and collection time of an actual burst.
+
+\section{Threat scenarios and test boundaries}
+\input{chapters/threats18}
+\section{Detection results and federated comparison}
 \subsection{Definitions and denominators}
 A true positive (TP) is a DDoS observation classified as positive. A false negative (FN) is a missed DDoS observation. A false positive (FP) is a benign observation above the threshold. A true negative (TN) is a benign observation below it. For $n=TP+FP+TN+FN$, we use
 \begin{align}
@@ -24,8 +37,9 @@ If DDoS prevalence is $\pi$, recall is $R$ and the benign false positive rate is
 \end{equation}
 This calculation assumes the class-conditional rates remain stable. It illustrates a planning risk and cannot estimate the prevalence of a hospital for which we have no measured data.
 
-\section{Centralized benchmark findings}
-\subsection{Full Edge-IIoTset reference}
+
+\subsection{Centralized benchmark findings}
+\subsubsection*{Full Edge-IIoTset reference}
 Table~\ref{tab:edge} separates validation-only entries from reported test results. The distinction matters for a tuning study. Selecting a configuration because it performs well on validation and then reporting that validation score as an independent test would overstate the evidence.
 
 \begin{table}[!htbp]\centering\singlespacing\caption[Edge-IIoTset binary reference results from the AI report]{Edge-IIoTset binary reference results from the AI report \cite{phase}}\label{tab:edge}
@@ -49,7 +63,7 @@ The majority classifier gives no false alarms because it assigns every observati
 
 The tuned hybrid gains 0.0003 in macro-$F_1$ over its initial test figure. Its reported benign rate rises from 0.000008 to 0.000012. Per million benign packets at unchanged rates this corresponds to approximately eight versus twelve false alarms. Rounding matters when an error count is very small. The comparison indicates the direction of a trade-off, without establishing that four extra errors would occur on a given network.
 
-\subsection{HTTP DDoS and the cost of emphasizing hard observations}
+\subsubsection*{HTTP DDoS and the cost of emphasizing hard observations}
 The five-class experiment in Table~\ref{tab:loss} isolates one of the largest remaining error sources. Standard cross-entropy yields the best displayed macro score. Focal loss recovers a small fraction of additional HTTP positives and sharply increases the rate of benign classifications into an attack class.
 
 \begin{table}[!htbp]\centering\singlespacing\caption[Five-class loss comparison on Edge-IIoTset with the hybrid network]{Five-class loss comparison on Edge-IIoTset with the hybrid network \cite{phase}}\label{tab:loss}
@@ -64,7 +78,7 @@ Switching from standard to focal loss raises HTTP recall by 0.48 percentage poin
 
 The team's validation analysis identifies 1,001 records missed by both LightGBM and the hybrid network. Many are zero-payload TCP control packets with little distinguishing context. The overlap supports testing a longer observation interval. It does not prove that no other packet feature could help, or that every such packet becomes distinguishable in a completed flow. A paired packet-versus-flow evaluation on the same underlying sessions is required.
 
-\section{How much information survives port removal?}
+\subsection{How much information survives port removal?}
 The reported restricted models retain selected transport and network fields. The last column of Table~\ref{tab:ports} is the benign false positive rate for the port-free setting. Each line is one corpus-specific experiment. No model is trained on one corpus and tested on another in this table.
 
 \begin{table}[!htbp]\centering\singlespacing\caption[Full, restricted and port-free macro-$F_1$ with port-free FPR]{Full, restricted and port-free macro-$F_1$ with port-free FPR \cite{phase}}\label{tab:ports}
@@ -90,12 +104,141 @@ Edge & LightGBM &.9932&.9932&.9666&.00129\\
 \label{fig:ablate}
 \end{figure}
 
-\subsection{Answer to RQ1}
+\subsubsection*{Answer to RQ1}
 For the dense classifier, removing ports from the restricted representation costs 0.0009 macro-$F_1$ on CICIDS2017, 0.0040 on TON and 0.0390 on Edge. For the hybrid network the respective losses are 0.0010, 0.0034 and 0.0295. The effect is largest in the packet-oriented corpus. A service port can supply context missing from a packet's lengths and flags. It can also encode a laboratory convention that changes at the next site.
 
 The lowest port-free benign rate on Edge among these four models belongs to LightGBM. Within the neural candidates, the hybrid reduces the rate from 0.00482 to 0.00159 relative to the dense model. On TON the two neural macro scores differ by 0.0002. A common model decision based only on the easiest corpus would miss the larger Edge difference.
 
 The Day 13 guide also mentions a controlled rerun with a CIC hybrid port-free value of 0.9991. The consolidated report records 0.9988. We use the latter consistently for the primary comparison because its full, restricted and port-free columns are presented together. Both versions should be reconciled against their run identifiers before describing the rerun as an improvement.
+
+
+\subsection{Initial accuracy of a centralized neural classifier}
+\subsection{Answer to RQ2}
+The full Edge-IIoTset benchmark gives the dense neural network and the tuned hybrid the same reported binary macro-$F_1$ of 0.9941. Their scores answer a class-balanced question. The proposal also specifies an accuracy objective above 95\% \cite{brief}. To evaluate that metric directly, we use the centralized comparator from the grouped TON study \cite{run}, for which the complete confusion counts are available. Figure~\ref{fig:split18} documents the six-input pipeline. The partition counts and corresponding confusion counts appear in Tables~\ref{tab:shards} and~\ref{tab:cm}.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/central18.pdf}
+\caption[Centralized MLP confusion matrix]{Centralized six-input MLP on the grouped TON test split. Counts are taken from the archived centralized comparator \cite{run}.}
+\label{fig:cent}
+\end{figure}
+Of 15,958 benign records, 127 trigger an alarm. Of 5,053 DDoS records, 321 are missed. The arithmetic is
+\[
+ \mathrm{Accuracy}=\frac{15\,831+4\,732}{21\,011}=97.87\%,\qquad
+ \mathrm{Recall}=\frac{4\,732}{5\,053}=93.65\%.
+\]
+With rounding to four decimals the archived recall is 0.9365. The accuracy exceeds the numerical target on this split, while the recall falls below 95\%. A service owner concerned with missed attacks should use the latter denominator. Conversely, a reviewer planning capacity needs the 127 benign alerts and the expected volume of benign traffic.
+
+The centralized MLP with ten fields produces 100 false positives and 352 misses on the same rows. The four derived fields remove 27 benign alerts at the cost of 31 additional missed positives. Input selection therefore depends on the relative impact of these two errors. Neither experiment tests an unknown attack family or provides a measured detection deadline.
+
+\subsection{The grouped integration comparison}
+\subsubsection*{Experimental control}
+The integration script reads the final shards described in Table~\ref{tab:shards}. A centralized learner sees the concatenated training rows. The federated learner obtains updates from the three simulated clients. Both compare against the same validation and test observations. Each model has its own validation-selected threshold. The experiment therefore compares fitted decision procedures, including their threshold choices.
+
+\begin{table}[!htbp]\centering\singlespacing\caption[Integration classifiers at their validation-selected thresholds]{Integration classifiers at their validation-selected thresholds \cite{run}}\label{tab:metrics}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}\toprule
+\textbf{Model}&\textbf{Cutoff}&\textbf{Val. $F_1^+$}&\textbf{Test $F_1^+$}&\textbf{Prec.}&\textbf{Recall}\\\midrule
+Logistic, 6&.18549&.8302&.5457&.3776&.9834\\
+Central MLP, 6&.50283&.9498&.9548&.9739&.9365\\
+FedAvg, 6&.37058&.9353&.9459&.9794&.9145\\
+Logistic, 10&.46897&.9402&.9538&.9442&.9636\\
+Central MLP, 10&.53315&.9495&.9541&.9792&.9303\\
+FedAvg, 10&.38807&.9248&.9329&.9816&.8888\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Test confusion counts and ranking quality on the same 21,011 observations}\label{tab:cm}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrrrr@{}}\toprule
+\textbf{Model}&\textbf{TN}&\textbf{FP}&\textbf{FN}&\textbf{TP}&\textbf{Accuracy}&\textbf{AP}\\\midrule
+Logistic, 6&7,768&8,190&84&4,969&.6062&.9029\\
+Central MLP, 6&15,831&127&321&4,732&.9787&.9669\\
+FedAvg, 6&15,861&97&432&4,621&.9748&.9621\\
+Logistic, 10&15,670&288&184&4,869&.9775&.9718\\
+Central MLP, 10&15,858&100&352&4,701&.9785&.9646\\
+FedAvg, 10&15,874&84&562&4,491&.9693&.9570\\
+\bottomrule\end{tabularx}\end{table}
+
+The six-input logistic model places 8,190 of 15,958 benign observations above its selected threshold. Its average precision of 0.9029 indicates that the ranking still carries information. The collapse from validation $F_1^+$ of 0.8302 to test $F_1^+$ of 0.5457 warrants a review of the threshold and the weights of repeated groups. Choosing a better cutoff on this test set would remove its value as a held-out comparison.
+
+\subsubsection*{Effect of federation in the pilot}
+The best displayed positive-class $F_1$ is 0.9548 for the six-input centralized MLP. The corresponding federated model gives 0.9459, reduces false positives by 30 and misses 111 additional DDoS flows. The ten-input federated model loses approximately 0.0212 in $F_1^+$ relative to its centralized MLP. These are comparisons from one grouped split. They do not establish that the cost of decentralization will be constant across sites.
+
+Logistic regression benefits strongly from the additional ratios. Its precision rises from 0.3776 to 0.9442. A ratio exposes an interaction directly to a linear boundary, whereas the MLP can already approximate nonlinear combinations. The observation is consistent with this explanation. Establishing which ratio matters would require removing one feature at a time and refitting under the same protocol.
+
+
+
+\subsection{Convergence and the limits of the round log}
+Each input width has a sequence of 60 recorded rounds. Row counts and model identifiers allow a reviewer to check the sequence for missing rounds. They do not measure loss or predictive quality. A final test score cannot tell us whether validation performance plateaued after round ten, fluctuated or improved until round sixty. A convergence comparison would need the same validation samples, evaluation cadence and stopping rule for every candidate. Appendix~\ref{app:pilot} examines the sensitivity of the final decisions instead.
+
+\section{Network behaviour, access control and cost}\label{sec:verify}
+\subsection{Clinical authorization and the independent switch experiment}
+The clinical matrix in Table~\ref{tab:clinical} is a source-level prediction. The following HTTP statuses belong to the separate review portal described in Appendix~\ref{app:pilot}. Its denied identity and permitted identity test the distinction between authentication and entitlement under controlled conditions. They cannot verify the live hospital RADIUS exchange or a CUPS job.
+The archived records contain two complementary exercises. The integration test uses application calls and two Open vSwitch daemons with dummy interfaces. The HTTP check starts a local Waitress service and verifies requests through the web interface. Docker execution substitutes for the remote switch transport in the local switch test. The two exercises should not be described as a single live campus transaction.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Observed checks and the limits of their interpretation}\label{tab:observed}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.3cm}YY@{}}\toprule
+\textbf{Check}&\textbf{Recorded outcome}&\textbf{Scope}\\\midrule
+Identity and role & Missing authentication, insufficient rights and an eligible request returned 401, 403 and 200 respectively. & Local identities and a simulated sink.\\
+Freshness & Reused OTP and repeated request checks passed. & The tested application state.\\
+Policy deployment & Receipts showed nine rules on A and five on B. & Two dummy datapaths.\\
+Scorer replay & Selected examples scored 0.000274 and 0.954449. & Extreme examples deliberately chosen to exercise both paths.\\
+Review & High score produced HTTP 202 and a pending proposal. & Human approval was still required.\\
+Enforcement & Two temporary drops on A and a 60-second application hold. & Targeted port 2 and its bound MAC.\\
+Recovery & After a 62-second wait, the target trace again selected uplink 10. & Sampled recovery, with no continuous timing measurement.\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/recovery.pdf}
+\caption[Selective restriction and recovery on the test bridge]{Forwarding assertions reconstructed from the integration test and its archived pass record \cite{integration,run}. The cells distinguish observed checks from untested combinations.}
+\label{fig:recovery}
+\end{figure}
+
+\subsection{Answer to RQ3 and the limits of the laboratory test}
+Figure~\ref{fig:recovery} summarizes the sampled states. The baseline trace for the target port selects uplink 10 for the gateway destination. A lateral test with the peer destination MAC selects a drop. After a qualifying proposal and operator approval, the same gateway-bound test on port 2 selects a drop. Port 1 still selects uplink 10. At the final sample, port 2 again selects uplink 10. Together these checks support a selective change in the tested forwarding logic.
+
+The low and high scoring records were deliberately selected from opposite extremes of the held-out classes and associated with laboratory identities. They test adapter and policy behaviour. Their two correct outcomes cannot be used as a two-sample estimate of accuracy. The full test confusion matrices are the appropriate evidence for that question.
+
+The policy receipt in the archived test identifies revision \texttt{2048732}. The integration review snapshot is later. The receipt demonstrates the tested revision and cannot certify all subsequent changes. A release demonstration should capture a fresh record after the final merge.
+
+
+\subsection{Independent evaluation of the generated plans}\label{sec:ruleplans}
+An independent check extracts the two plan-building functions and their constants from the reviewed enforcement helper. It reads the generated OVS-A and OVS-B inventories. It neither invokes the device command path nor sends a message to a switch. The verifier parses additions into field predicates, priorities and output actions. It rejects unrecognized fields, conflicting highest-priority decisions and a temporary entry with a lifetime different from 60 seconds.
+
+For a frame description the checker selects every rule whose predicates match. It takes the action at the highest matching priority. Expected outputs come from the direction and destination in the inventory, independently of the emitted action string. A shared inventory error remains possible. An incorrect gateway MAC consistently present in the inventory and in the generated rules will pass this check even if it disagrees with the running gateway.
+
+There are four reference exchanges per endpoint. They cover IPv4 and ARP in both directions between endpoint and gateway. For each reference the test varies one attribute at a time. The alternatives are a VLAN tag, an inconsistent source Ethernet address, an unexpected input port and a changed IP or ARP address field. A also has two endpoints, which allow four directed peer exchanges across the two protocols. B has one endpoint and cannot supply the same peer control.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Offline evaluation of generated forwarding plans by bridge and state}\label{tab:planextra}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{2.1cm}Yrrrr@{}}\toprule
+\textbf{Bridge}&\textbf{State}&\textbf{Rules}&\textbf{Cases}&\textbf{Output}&\textbf{Drop}\\\midrule
+A&Isolated&9&44&8&36\\
+A&Hold&1&44&0&44\\
+A&Restrict port 1&11&44&4&40\\
+A&Restrict port 2&11&44&4&40\\
+B&Isolated&5&20&4&16\\
+B&Hold&1&20&0&20\\
+B&Restrict port 1&7&20&0&20\\\midrule
+Both&All evaluated states& &236&20&216\\
+\bottomrule\end{tabularx}\end{table}
+
+The case count can be reproduced without running a switch. For $n$ endpoints each evaluated state has $4n$ reference cases, $16n$ one-field changes and $2n(n-1)$ directed peer cases. Four states on A and three on B give
+\[
+ 4(4\cdot 2+16\cdot 2+4)+3(4+16)=236.
+\]
+All 236 expected decisions matched. The 20 permitted outputs include comparisons of the selected port with the expected destination. A permit toward the wrong port would fail. The remaining 216 decisions were expected drops. These cases are deterministic checks with overlapping rules. The observed agreement cannot be interpreted as a statistical estimate of performance on a population of network traffic.
+
+\subsubsection*{A distinction visible only with a control endpoint}
+On B the hold profile and the single-port restriction give identical outcomes for all 20 cases. The two states have one and seven rules respectively. Their difference becomes visible when the temporary entries expire or a second permitted endpoint is introduced. On A a control endpoint already exists. A temporary restriction preserves its four exchanges, whereas hold removes them. This is a practical reason to retain two active clients in a small demonstration even when only one of them is under investigation.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/controlcases.pdf}
+\caption[Forwarded test cases across alternative states]{Forwarded test cases across alternative states. Only A retains an independent permitted client during targeted restriction.}
+\label{fig:controlcases}
+\end{figure}
+
+\point{Limits of the interpreter.}
+Each state begins with its intended additions. The checker skips deletion directives and does not emulate transitions between arbitrary existing tables. It does not implement negotiation, packet parsing, timer scheduling, broadcast replication, hardware offload or multi-table execution. Its ARP examples use explicit destination addresses. A cold-cache broadcast exchange remains a separate test. The archived daemon traces and the new static checks consequently answer complementary questions.
+
+\point{Review artifacts.}
+The programs \pname{check_portal.py} and \pname{check_policy.py} in the accompanying analysis directory have matching JSON result files. The first output records application dependency versions. The second identifies the exact helper by a SHA-256 digest and reports counts by case family. New results should be retained under a new run identifier whenever the roster, helper or inventory changes.
 
 \subsection{Model size and the meaning of communication cost}
 For $P$ FP32 parameters, one full download plus one full upload requires $8P$ bytes of parameter values per client per round. This calculation omits all metadata and transport framing. The team report uses approximate parameter counts, so its displayed traffic estimates should be interpreted at comparable precision.
@@ -117,87 +260,20 @@ The hybrid has the larger estimate for TON and the smaller estimate for CIC. The
 \end{figure}
 
 
-\section{Initial accuracy of a centralized neural classifier}
-\subsection{Answer to RQ2}
-The full Edge-IIoTset benchmark gives the dense neural network and the tuned hybrid the same reported binary macro-$F_1$ of 0.9941. Their scores answer a class-balanced question. The proposal also specifies an accuracy objective above 95\% \cite{brief}. To evaluate that metric directly, we use the centralized comparator from the grouped TON study \cite{run}, for which the complete confusion counts are available. Figure~\ref{fig:split18} documents the six-input pipeline. The detailed partition and full comparator table appear in Appendix~\ref{app:pilot}.
 
-\begin{figure}[!htbp]\centering
-\includegraphics[width=\linewidth]{graphics/central18.pdf}
-\caption[Centralized MLP confusion matrix]{Centralized six-input MLP on the grouped TON test split. Counts are taken from the archived centralized comparator \cite{run}.}
-\label{fig:cent}
-\end{figure}
-Of 15,958 benign records, 127 trigger an alarm. Of 5,053 DDoS records, 321 are missed. The arithmetic is
+\subsection{Model volume}
+The six-input and ten-input MLPs contain 161 and 241 scalars. Under a hypothetical FP32 representation a complete bidirectional transfer would use 1,288 and 1,928 bytes per client per round. With three participants and 60 rounds, the totals would be 231,840 and 347,040 bytes. The implementation exchanges JSON through subprocess streams. These calculated byte counts describe an alternative compact representation. Wire measurements require instrumenting the actual transport.
+
+The round log contains 60 entries per width with contributor counts and parameter digests. It does not contain a per-round validation score. A sequence of changing digests shows that the values changed. It cannot establish a convergence rate or identify the best stopping time. A future recorder should evaluate a fixed validation stream at each round and store wall-clock duration and byte counts alongside the digest.
+
+\input{chapters/profile}
+
+
+\subsection{Delay from observation to isolation}
+The recorded recovery check takes place 62 seconds after the restriction. The rule specifies a 60-second lifetime. These numbers describe a configured duration and a later observation. Subtracting them would not yield the response latency. An end-to-end measurement must begin at a precisely defined event and continue until a probe first observes the changed path.
+
+Let $t_0$ be the first contributing packet, $t_f$ the feature emission, $t_s$ the score, $t_p$ the policy decision, $t_a$ approval and $t_b$ the first observed block. With synchronized timestamps, the measured interval decomposes as
 \[
- \mathrm{Accuracy}=\frac{15\,831+4\,732}{21\,011}=97.87\%,\qquad
- \mathrm{Recall}=\frac{4\,732}{5\,053}=93.65\%.
+ t_b-t_0=(t_f-t_0)+(t_s-t_f)+(t_p-t_s)+(t_a-t_p)+(t_b-t_a).
 \]
-With rounding to four decimals the archived recall is 0.9365. The accuracy exceeds the numerical target on this split, while the recall falls below 95\%. A service owner concerned with missed attacks should use the latter denominator. Conversely, a reviewer planning capacity needs the 127 benign alerts and the expected volume of benign traffic.
-
-The centralized MLP with ten fields produces 100 false positives and 352 misses on the same rows. The four derived fields remove 27 benign alerts at the cost of 31 additional missed positives. Input selection therefore depends on the relative impact of these two errors. Neither experiment tests an unknown attack family or provides a measured detection deadline.
-\section{Authorization and forwarding observations}\label{sec:verify}
-The archived records contain two complementary exercises. The integration test uses application calls and two Open vSwitch daemons with dummy interfaces. The HTTP check starts a local Waitress service and verifies requests through the web interface. Docker execution substitutes for the remote switch transport in the local switch test. The two exercises should not be described as a single live campus transaction.
-
-\begin{table}[!htbp]\centering\singlespacing\caption{Observed checks and the limits of their interpretation}\label{tab:observed}
-\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.3cm}YY@{}}\toprule
-\textbf{Check}&\textbf{Recorded outcome}&\textbf{Scope}\\\midrule
-Identity and role & Unauthenticated, student and lecturer paths returned 401, 403 and 200 in the test suite. & Local identities and a simulated sink.\\
-Freshness & Reused OTP and repeated request checks passed. & The tested application state.\\
-Policy deployment & Receipts showed nine rules on A and five on B. & Two dummy datapaths.\\
-Scorer replay & Selected examples scored 0.000274 and 0.954449. & Extreme examples deliberately chosen to exercise both paths.\\
-Review & High score produced HTTP 202 and a pending proposal. & Human approval was still required.\\
-Enforcement & Two temporary drops on A and a 60-second application hold. & Targeted port 2 and its bound MAC.\\
-Recovery & After a 62-second wait, the target trace again selected uplink 10. & Sampled recovery, with no continuous timing measurement.\\
-\bottomrule\end{tabularx}\end{table}
-
-\begin{figure}[!htbp]\centering
-\includegraphics[width=\linewidth]{graphics/recovery.pdf}
-\caption[Selective restriction and recovery on the test bridge]{Forwarding assertions reconstructed from the integration test and its archived pass record \cite{integration,run}. The cells distinguish observed checks from untested combinations.}
-\label{fig:recovery}
-\end{figure}
-
-\subsection{Answer to RQ3 and the limits of the laboratory test}
-Figure~\ref{fig:recovery} summarizes the sampled states. The baseline trace for the lecturer's port selects uplink 10 for the gateway destination. A lateral test with the peer destination MAC selects a drop. After a qualifying proposal and operator approval, the same gateway-bound test on port 2 selects a drop. Port 1 still selects uplink 10. At the final sample, port 2 again selects uplink 10. Together these checks support a selective change in the tested forwarding logic.
-
-The low and high scoring records were deliberately selected from opposite extremes of the held-out classes and associated with laboratory identities. They test adapter and policy behaviour. Their two correct outcomes cannot be used as a two-sample estimate of accuracy. The full test confusion matrices are the appropriate evidence for that question.
-
-The policy receipt in the archived test identifies revision \texttt{2048732}. The integration review snapshot is later. The receipt demonstrates the tested revision and cannot certify all subsequent changes. A release demonstration should capture a fresh record after the final merge.
-
-\input{chapters/verification}
-
-\section{Phase 1 deliverables and outstanding evidence}
-\subsection{Answer to RQ4}
-A participating client needs sufficient local information to construct the common feature vector and assign records to an eligible training set. The coordinator needs the compatible update, version and aggregation weight. The network policy gateway separately needs evidence binding a current observation to an authorized source and device. A local process simulation checks the arithmetic of this division. Its shared machine cannot establish administrative isolation or the cost of a network exchange.
-
-\begin{table}[!htbp]\centering\singlespacing
-\caption[Progress against the six Phase 1 tasks]{Progress against the six Phase 1 tasks in the proposal \cite{brief}. Identifiers follow the proposal. Task 3 reflects the platform decision in Section~\ref{sec:choice}.}
-\begin{tabularx}{\linewidth}{@{}L{3.55cm}YY@{}}\toprule
-\textbf{Task}&\textbf{Evidence in this report}&\textbf{Boundary or next check}\\\midrule
-1. ZTA and SDN & Decision roles, forwarding invariants and update consistency in Chapter 2. & Theory and design review.\\
-2. IoT threats & Chapter 3 compares DDoS, ransomware and botnets. & DDoS alone has quantitative labels in the main evaluation.\\
-3. Network emulation & Two EVE-NG lab definitions capture the campus and the six-node access network. & The topology files establish the design. Verify the running links and port mappings in EVE-NG.\\
-4. Federated design & Client contract and aggregation method in Chapter 4. & Select a common neural checkpoint and independent workers in Phase 2.\\
-5. Network controls & Access checks, software switch isolation and application holds. & Verify revocation across the gateway and OVS in the running lab.\\
-6. Central baseline & Per-source deep models and grouped TON accuracy in Chapter 5. & Reproduce on fresh data with a matched live extractor.\\
-\bottomrule\end{tabularx}\end{table}
-
-\section{Validity and interpretation}
-\point{Internal validity.} The integration archive records earlier trials before the final scaling choice. Reusing a dataset while iterating reduces the strength of a claim about an untouched test. The final tables refer to the designated final directory. Future comparisons should pre-register the feature contract and preserve a separate holdout for confirmation.
-
-\point{Construct validity.} A labeled packet, a completed flow, an alert and a confirmed incident are four different units. The number of flagged flows cannot predict the number of operator decisions or the elapsed time to mitigation without a grouping and timing model.
-
-\point{External validity.} The participating clients are simulated, the data are public and the campus is a design case. Host overlap and concentrated repetitions limit claims of generalization. Independent hospital traffic would require authorization, minimization, a labeling strategy and a distinct evaluation plan.
-
-\point{Operational validity.} The most consequential failure is an action on the wrong device. A correct classification cannot compensate for a stale port mapping. For that reason, the acceptance plan gives binding, an unaffected neighbour and expiry the same prominence as classifier quality.
-
-\clearpage
-\section{Conclusion and transition to Phase 2}
-\point{What the baseline establishes.} A centralized model reaches 97.87\% accuracy on the grouped TON test set. For an analyst, the practical distinction is between the 127 benign records that would require unnecessary investigation and the 321 malicious observations that would escape this detector. The cost of these errors depends on the service. A false alarm that initiates an investigation has a different consequence from a false alarm that interrupts a clinical workstation.
-
-\point{What the access experiment establishes.} A verified user can still lack permission to submit a job. The EVE-NG test should also check whether a grant remains effective after its withdrawal. After a valid grant is withdrawn, the group should show the old request failing, its corresponding switch rule changing and an unaffected peer succeeding. The three records need the same clock and a common test identifier.
-
-\point{What remains to be demonstrated.}
-The local software switch preserved the tested gateway path while suppressing a peer path. To establish continuous authorization, a timed trial in the compact EVE-NG lab must also measure how long an existing permission survives a change in state. Table~\ref{tab:controllerplan} defines the observations needed to distinguish a selective withdrawal from a service outage.
-
-The next test will correlate the gateway decision, the rule read back from OVS-A and a probe from an unaffected port in the same EVE-NG run. The next phase then has three objectives. First convert a selected centralized deep model to local training and aggregation while holding the feature contract fixed. Next connect validated alerts to automatic controller updates under a narrowly defined policy. Finally compare accuracy, class-specific performance, network latency, communication volume and behaviour on unseen events. The proposed tests in Appendices~\ref{app:checks} and~\ref{app:extension} specify what would count as evidence.
-
-The preliminary pilot in Appendix~\ref{app:pilot} uses a smaller network and manual approval. It identifies a coverage problem for UDP at the review cutoff, which should be investigated before any automatic policy is evaluated. It provides an early warning about a design choice without establishing a deployed active IPS.
+The local scorer timing covers only part of this interval. The manual review time must be reported separately. A complete trial should link the same event identifier to the gateway, the switch receipt and both service probes. The archive supplies no such synchronized campus trace, so the Phase 1 results do not include a measured automatic IPS latency.

@@ -4,32 +4,17 @@
 \IfFileExists{fix-cm.sty}{\RequirePackage{fix-cm}}{}
 \RequirePackage{fontspec}
 \setmainfont{Times New Roman}
-\setsansfont{Arial}
-\setmonofont[Scale=MatchLowercase]{Consolas}
+\setsansfont{Times New Roman}
+\setmonofont{Times New Roman}
 \RequirePackage[left=30mm,right=20mm,top=20mm,bottom=20mm,headheight=16pt,headsep=5mm,footskip=11mm]{geometry}
 \RequirePackage{setspace,graphicx,booktabs,array,tabularx,longtable,amsmath,amssymb,caption,fancyhdr,titlesec}
 \RequirePackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc}
-\newcounter{missionpage}
-\newcommand{\signedmission}{%
-  \clearpage
-  \phantomsection\addcontentsline{toc}{chapter}{Phase 1 project assignment}
-  \setcounter{missionpage}{1}
-  \loop
-  \thispagestyle{empty}
-  \noindent\begin{tikzpicture}[remember picture,overlay]
-    \node[inner sep=0] at (current page.center)
-    {\includegraphics[width=\paperwidth,height=\paperheight,keepaspectratio,page=\arabic{missionpage}]{signed-mission.pdf}};
-  \end{tikzpicture}\par\clearpage
-  \ifnum\value{missionpage}<\XeTeXpdfpagecount "signed-mission.pdf" \relax
-  \stepcounter{missionpage}
-  \repeat
-}
-\RequirePackage[unicode,colorlinks=true,linkcolor=ink,citecolor=sea,urlcolor=sea,bookmarksnumbered=true]{hyperref}
-\definecolor{ink}{HTML}{102D54}
-\definecolor{sea}{HTML}{006578}
-\definecolor{mist}{HTML}{EDF4FA}
-\definecolor{rust}{HTML}{98412D}
+\RequirePackage[unicode,hidelinks,bookmarksnumbered=true]{hyperref}
+\definecolor{ink}{gray}{0}
+\definecolor{sea}{gray}{0}
+\definecolor{mist}{gray}{.95}
+\definecolor{rust}{gray}{0}
 \onehalfspacing
 \raggedbottom
 \setlength{\parindent}{0pt}
@@ -40,7 +25,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{ink}HCMUT\quad\textbar\quad Computer Science and Engineering}
-\fancyhead[R]{\small\color{ink}Hospital network security}
+\fancyhead[R]{\small\color{ink}Edge and IoT security}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{.35pt}
 \titleformat{\chapter}[display]{\color{ink}\bfseries\raggedright\linespread{1.05}\selectfont}{\large\color{sea}\MakeUppercase{\@chapapp}\enspace\thechapter}{5pt}{\huge}[\vspace{4pt}\titlerule]
@@ -62,5 +47,5 @@
 \newcommand{\figstart}{\begin{figure}[!htbp]\centering\singlespacing\begin{tikzpicture}[x=1cm,y=1cm,box/.style={draw=ink,rounded corners=2pt,fill=mist,text=ink,minimum height=1.3cm,text width=4.2cm,align=center,inner sep=4pt},emphbox/.style={box,fill=sea!9,draw=sea},arr/.style={-{Stealth[length=2mm]},thick,draw=sea}]}
 \newcommand{\figend}[2]{\end{tikzpicture}\caption{#1}\label{#2}\end{figure}}
 \renewcommand{\bibname}{References}
-\setcounter{tocdepth}{1}
+\setcounter{tocdepth}{2}
 \setcounter{secnumdepth}{2}

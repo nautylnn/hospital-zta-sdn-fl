@@ -1,8 +1,8 @@
-\section{Threat model and assumptions}\label{sec:threat}
+\subsection{Threat model and assumptions}\label{sec:threat}
 The intended system protects three assets. The first is the availability of a shared service. The second is the confidentiality of access and traffic records. The third is the integrity of the decision path itself. A system that allows a misattributed observation to interrupt a healthy endpoint can harm availability even when the learning model is accurate.
 
-\subsection{Actors and trust boundaries}
-An ordinary network user has access to a workstation and may possess a valid account. An authorized lecturer has an additional resource entitlement. Both are subject to the same requirement for a fresh proof. The operator can approve a proposed network restriction. This privilege is separate from printing rights. The policy service has a configured list of devices and controlled actions. It should accept observations from an edge monitor without delegating unrestricted switch control to that monitor.
+\subsubsection*{Actors and trust boundaries}
+In the clinical prototype a doctor and a nurse share access to sample observations. Only the doctor has the prescription printing entitlement. A separate operator in the switch experiment can approve a temporary restriction. Granting a user access to a queue must not grant control of the switch.
 
 A local collector is trusted to describe the fields it observes within its assigned scope. Its report is checked against a separate mapping of endpoints and zones. If the mapping and the collector are both incorrect, a consistent report may still identify the wrong device. An independent observation of the current attachment is therefore a prerequisite for extending the prototype to a mobile or shared environment.
 
@@ -15,12 +15,12 @@ An alert names the wrong endpoint. & Compare the edge, zone, datapath and curren
 A restriction persists. & Check both application and switch state after the deadline. & A disconnected host can mimic an active restriction.\\
 \bottomrule\end{tabularx}\end{table}
 
-\subsection{What the study assumes about the operator}
+\subsubsection*{What the study assumes about the operator}
 The operator is assumed to have an independent way to reach switch management and a means to check the identity of the test endpoint. This assumption rules out a demonstration in which the only management path is the same port being restricted. It also makes recovery observable when the data path is intentionally unavailable.
 
 A participant in a learning round is assumed to execute the supplied training code for the primary comparison. This allows the team to study distribution differences without attributing them to a malicious participant. Corrupted updates, loss of a trusted coordinator and compromise of the identity provider remain outside the tested failure model. They require their own evidence and recovery mechanisms.
 
-\subsection{Why printing is an informative test}
+\subsubsection*{Why printing is an informative test}
 Printing has an observable, countable side effect. For a single job request, the correct backend count is either zero or one. Reopening a browser, replaying a confirmation or retrying a timed-out submission must not turn one approval into several jobs. The scenario therefore tests both access rights and the uniqueness of the action.
 
-The application is also a useful proxy for resource-level decisions in a hospital because the same synthetic item can be requested by two different roles. The analogy ends at that interface. A clinical action would need its own professional roles, purpose and exceptional-access rules. A lecturer is not a surrogate for a clinician's legal authority to view or print a patient record.
+The test uses simulated records. Its purpose is to verify the relationship between a policy and its enforcement point. Real clinical entitlements would require the institution to define roles, purposes and exceptions.

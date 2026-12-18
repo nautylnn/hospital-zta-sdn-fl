@@ -1,7 +1,7 @@
-\section{Failure handling across the application and switch}\label{sec:failure}
+\subsection{Failure handling across the application and switch}\label{sec:failure}
 A restriction spans two state stores. The portal writes a response record to its database. The switch separately maintains flow entries. There is no distributed transaction between them. Two questions follow from the source code. What happens if the switch is unreachable, and what happens if the operator repeats an approval because a response was lost?
 
-\subsection{Decision ownership and repeated actions}
+\subsubsection*{Decision ownership and repeated actions}
 The review handler checks the operator role before reading a proposal. It verifies the approved scope, age, model round and review threshold, and rejects an overlapping hold for the same address. The database uses a unique response identifier. The first decision reserves the event before the program dispatches a switch operation. This ordering makes a repeated submission distinguishable from a new proposal.
 
 An operator dismissal consumes the decision without requesting a switch restriction. An approval reserves a bounded hold. If the process terminates between the reservation and dispatch, the application can have a pending record while the switch retains the prior profile. A recovery procedure must compare the stored action, the target datapath and the live table. Resending the same action without examining the outcome could extend a restriction unnecessarily.
@@ -17,19 +17,19 @@ Verified & The helper returned the expected identity and rule count. & A forward
 Failed or unknown & The result is ambiguous. & Readback and application-state reconciliation.\\
 \bottomrule\end{tabularx}\end{table}
 
-\subsection{An ambiguous receipt is a safety issue}
+\subsubsection*{An ambiguous receipt is a safety issue}
 The source returns HTTP 502 for a failed or unknown dispatch. The application hold check looks for an unexpired response by address. It does not require a successful switch receipt. Consequently, a failed or uncertain switch update can coincide with a temporarily unavailable print action. The archived positive-path trace does not exercise this failure. The local test in Section~\ref{sec:verification} checks the application side by inserting an unresolved response into a temporary database.
 
 The distinction matters during recovery. An operator who sees that the print job is denied might incorrectly infer that the endpoint is isolated at the network layer. Conversely, a client with no access to the gateway might still have another permitted service path. Checking the portal, the actual table and a second endpoint independently makes the limits of each observation visible.
 
 A follow-up test should use a controlled test double that returns an unknown result without changing the switch. Record the HTTP response, application hold, target path, neighbour path and state after expiry. A second test can emulate a valid update with a lost acknowledgment. The same observed error can correspond to two different network states. The recovery procedure should identify both without promoting uncertainty into a confirmed isolation event.
 
-\subsection{Handling incomplete telemetry}
+\subsubsection*{Handling incomplete telemetry}
 The edge adapter accepts a known originator associated with the configured edge, a TCP or UDP protocol and a record with no reported missed bytes. A record excluded by these checks has no detector decision. It should not be counted as a benign prediction. The adapter also supplies a zero default for an absent duration. A monitoring system should record how often this occurs and distinguish missing duration from a genuinely instantaneous interval.
 
 An operational evaluation should publish three denominators. First count all observed records. Next count records eligible for scoring after the adapter checks. Finally count scored records whose endpoint binding is sufficiently fresh for intervention. A high score on the second set can coexist with poor coverage of the first. The archived arrays begin after preparation, so they cannot recover the capture-level denominator.
 
-\subsection{Connecting coverage to the decision to intervene}
+\subsubsection*{Connecting coverage to the decision to intervene}
 Let $O$ be all observed records, $S\subseteq O$ the records accepted for scoring and $B\subseteq S$ those with an eligible binding. Let $P\subseteq B$ contain proposed actions. For nonempty denominators, the proportion that becomes a proposal factors as
 \[
 \frac{|P|}{|O|}=

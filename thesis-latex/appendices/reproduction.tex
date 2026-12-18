@@ -1,11 +1,11 @@
 \chapter{Reproducibility record}\label{app:repro}
 \section{Evidence index}
-The evidence cutoff for this report is the documentation bundle dated 16 December 2026. The operational tests and federated training archive are dated 14 December. The paths below are relative to their respective source roots to avoid making the report depend on a workstation account.
+The AI documentation bundle is dated 16 December 2026. The campus source review uses revision f83e93d. Its clinical gateway, contracts and network design are unchanged from 4da5cd7. The operational tests and federated training archive are dated 14 December. The paths below are relative to their respective source roots to avoid making the report depend on a workstation account.
 
 \begin{table}[!htbp]\centering\singlespacing\caption{Evidence roots and their revision boundaries}\label{tab:roots}
 \renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.2cm}Y@{}}\toprule
 \textbf{Source}&\textbf{Scope and locator}\\\midrule
-Campus repository & \pname{hospital-zta-sdn-fl}, revision \texttt{a870d74}. Inspect the network specification, step-one lab, application and playbooks.\\
+Campus repository & \pname{hospital-zta-sdn-fl}. Baseline topology at \texttt{a870d74}. Clinical prototype at \texttt{f83e93d} in \pname{services/security_ops/zta_gateway/app.py}.\\
 Review repository & \pname{hospital-integrated}, revision \texttt{be0cea1}. Inspect \pname{services/fl_engine}, \pname{services/sdn_zta}, \pname{infra/review} and \pname{experiments}.\\
 Policy receipt & Committed policy read at \texttt{2048732}. The two verified baseline receipts refer to this earlier revision.\\
 AI documentation & \pname{phase1_report/Phase1_AI_Report.md}, its accompanying PDF and the thirteen engineering guides.\\
