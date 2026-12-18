@@ -1,6 +1,5 @@
-
 \chapter{Feature audit and extraction checks}\label{app:audit}
-The inventory below reorganizes Appendix A of the team's AI report \cite{phase}. Counts refer to raw input columns. Derived indicators and expanded categories are described separately. A slash in a grouped CIC name represents the alternatives given by that export. The names are an audit aid. A training program should use the exact column manifest from its fitted pipeline.
+The inventory below reorganizes Appendix A of the team's AI report (Appendix~\ref{app:repro}). Counts refer to raw input columns. Derived indicators and expanded categories are described separately. A slash in a grouped CIC name represents the alternatives given by that export. The names are an audit aid. A training program should use the exact column manifest from its fitted pipeline.
 
 \point{Target} Labels are used to define outcomes only. \textbf{Exclude} removes a group before modeling. \textbf{Offline} identifies candidates for the cleaned full representation, subject to training-fold filters. \textbf{Port} is retained only when testing the role of service ports or using the full representation. \textbf{Retain} marks a group that contributes to the restricted port-free input.
 
@@ -74,4 +73,3 @@ Two checks should precede an attempt to reuse a model with a new parser. First, 
 Second, preserve an explicit missing-value mask while preparing the audit. A missing duration, a zero duration measured at limited resolution and a record with no packets are distinct source conditions. The integration model can map several of them to the same transformed input. Once that happens the classifier cannot recover their original semantics.
 
 \point{Required record.} Save the exporter version, time unit, direction rule, timeout values, byte definition and the exact ordered list of output columns. Include one representative example of each accepted condition and the expected rejection reason for incomplete observations. A matching column count alone is insufficient to approve a schema.
-

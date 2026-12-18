@@ -7,8 +7,11 @@
 \setsansfont{Times New Roman}
 \setmonofont{Times New Roman}
 \RequirePackage[left=30mm,right=20mm,top=20mm,bottom=20mm,headheight=16pt,headsep=5mm,footskip=11mm]{geometry}
-\RequirePackage{setspace,graphicx,booktabs,array,tabularx,longtable,amsmath,amssymb,caption,fancyhdr,titlesec}
+\RequirePackage{setspace,graphicx,booktabs,array,tabularx,longtable,amsmath,amssymb,caption,titlesec}
 \RequirePackage{tikz}
+\RequirePackage{cite}
+\renewcommand{\citepunct}{],\ [}
+\renewcommand{\citedash}{]--[}
 \usetikzlibrary{arrows.meta,positioning,calc}
 \RequirePackage[unicode,hidelinks,bookmarksnumbered=true]{hyperref}
 \definecolor{ink}{gray}{0}
@@ -22,12 +25,7 @@
 \setlength{\emergencystretch}{2em}
 \widowpenalty=8000
 \clubpenalty=8000
-\pagestyle{fancy}
-\fancyhf{}
-\fancyhead[L]{\small\color{ink}HCMUT\quad\textbar\quad Computer Science and Engineering}
-\fancyhead[R]{\small\color{ink}Edge and IoT security}
-\fancyfoot[C]{\thepage}
-\renewcommand{\headrulewidth}{.35pt}
+\pagestyle{plain}
 \titleformat{\chapter}[display]{\color{ink}\bfseries\raggedright\linespread{1.05}\selectfont}{\large\color{sea}\MakeUppercase{\@chapapp}\enspace\thechapter}{5pt}{\huge}[\vspace{4pt}\titlerule]
 \titlespacing*{\chapter}{0pt}{0pt}{17pt}
 \titleformat{\section}{\color{ink}\bfseries\Large}{\thesection}{.7em}{}
@@ -46,6 +44,18 @@
 \newcommand{\point}[1]{\textbf{\color{ink}#1}\enspace}
 \newcommand{\figstart}{\begin{figure}[!htbp]\centering\singlespacing\begin{tikzpicture}[x=1cm,y=1cm,box/.style={draw=ink,rounded corners=2pt,fill=mist,text=ink,minimum height=1.3cm,text width=4.2cm,align=center,inner sep=4pt},emphbox/.style={box,fill=sea!9,draw=sea},arr/.style={-{Stealth[length=2mm]},thick,draw=sea}]}
 \newcommand{\figend}[2]{\end{tikzpicture}\caption{#1}\label{#2}\end{figure}}
+\newcommand{\evidencebox}[2]{%
+  \begin{center}
+  \begin{tikzpicture}
+    \node[draw=ink,dashed,line width=0.8pt,rounded corners=3pt,fill=mist,
+          text width=0.92\linewidth,inner sep=10pt,align=center] {%
+      {\bfseries\color{ink}[PLACEHOLDER: INSERT VERIFICATION SCREENSHOT]}\\[4pt]
+      {\small\bfseries #1}\\[4pt]
+      {\footnotesize\normalfont #2}%
+    };
+  \end{tikzpicture}
+  \end{center}
+}
 \renewcommand{\bibname}{References}
 \setcounter{tocdepth}{2}
 \setcounter{secnumdepth}{2}

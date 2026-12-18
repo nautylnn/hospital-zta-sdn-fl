@@ -2,9 +2,9 @@
 \section{Motivation and hospital setting}
 Consider a ward where a bedside monitor sends observations to a clinical service while two workstations retrieve vital signs. One workstation also needs access to a prescription printer. All three machines depend on the same access network. Moving every device to a different subnet would complicate ordinary communication. Granting every device the same permissions would expose resources that only one workstation needs.
 
-Our hospital case study makes this distinction concrete. The campus design places first-floor clinical users in VLAN 10, monitoring devices in a dedicated medical segment and shared services in the data centre \cite{campus}. The policy in our gateway prototype lets an active doctor and nurse read the same sample observations. It reserves the print operation for the doctor \cite{securityops}. These permissions illustrate a decision made for this prototype. A hospital would specify its own clinical roles and exceptions.
+We use a hospital case study to examine how an application decision relates to a network attachment (Appendix~\ref{app:repro}). The campus design places first-floor clinical users in VLAN 10, monitoring devices in a dedicated medical segment and shared services in the data centre. The policy in our gateway prototype lets an active doctor and nurse read the same sample observations. It reserves the print operation for the doctor. These permissions illustrate a decision made for this prototype. A hospital would specify its own clinical roles and exceptions.
 
-A perimeter firewall can filter a connection that crosses its boundary. Two workstations on the same access switch may exchange traffic without crossing that boundary. Even when a request traverses a firewall, a permitted path to the gateway reveals little about the operation the user is entitled to perform. A resource-specific access check and a policy at the point of attachment address different parts of this problem \cite{nist}.
+A perimeter firewall can filter a connection that crosses its boundary. Two workstations on the same access switch may exchange traffic without crossing that boundary. Even when a request traverses a firewall, a permitted path to the gateway reveals little about the operation the user is entitled to perform. A resource-specific access check and a policy at the point of attachment address different parts of this problem \cite{syed,chen}.
 
 The distinction becomes more important when the behaviour of an authorized device changes. Suppose that the workstation allowed to print begins producing a sustained burst of connections. The burst could be an application retry, a legitimate transfer or a symptom of compromise. Acting on volume alone could disrupt clinical work. Ignoring the change because the user authenticated successfully could leave other endpoints exposed. The central engineering question is how to investigate that change and, when justified, restrict one endpoint while keeping the service available to its neighbours.
 
@@ -15,80 +15,45 @@ Let $u$ be an authenticated subject, $e$ the current endpoint, $r$ a resource, $
 
 This separation creates a useful failure test. A high score with an ambiguous attachment must leave the switch unchanged. Conversely, a low score cannot grant the nurse permission to print a prescription. If either condition fails, a statistically strong detector could make the access system less reliable.
 
-
 Centralizing traffic for training introduces three costs. Detailed records can reveal patterns of activity outside the ward that produced them. Repeated uploads consume bandwidth shared with applications. Waiting for a complete flow and transferring it to another machine can delay a decision. Training and inference have different schedules. A model can be trained centrally and still run locally, while federated training can keep records at the edge and still require substantial communication. We therefore evaluate the information needed to classify traffic separately from the cost of exchanging model parameters \cite{fedavg}.
 
 \section{Objectives and approach}
 \subsection{An accountable response at the edge}
-Our objective is to identify suspicious traffic close to its source and determine the smallest action justified by the evidence. The first phase establishes a centralized detection baseline, defines what an edge learner would exchange and examines how a decision can reach an enforcement point. We focus the quantitative study on distributed denial of service (DDoS). Its traffic labels support a common binary question across the available corpora. A detector that recognizes these labels still needs a separate evaluation for other threats.
+Our objective is to identify suspicious traffic close to its source and determine the smallest action justified by the evidence. Our team establishes a centralized detection baseline, defines what an edge learner would exchange and examines how a decision can reach an enforcement point. We focus the quantitative study on distributed denial of service (DDoS). Its traffic labels support a common binary question across the available corpora. A detector that recognizes these labels still needs a separate evaluation for other threats.
 
 \subsection{Connecting detection, access and forwarding}
-An edge worker extracts the measurements available at its observation point. A local detector scores the record. A policy service checks the source, time and current attachment before proposing a restriction. A gateway can deny a particular request and a switch can restrict a path. A separate coordinator distributes model versions and aggregates local updates. Keeping the coordinator outside the immediate access decision lets us examine the effect of one authorization change without waiting for another training round.
+In the proposed architecture, an edge worker extracts the measurements available at its observation point. A local detector scores the record. A policy service checks the source, time and current attachment before proposing a restriction. A gateway can deny a particular request and a switch can restrict a path. A separate coordinator distributes model versions and aggregates local updates. Keeping the coordinator outside the immediate access decision lets us examine the effect of one authorization change without waiting for another training round.
 
 \begin{figure}[!htbp]\centering
 \includegraphics[width=\linewidth]{graphics/stages.pdf}
-\caption[Phase 1 work and the handoff to Phase 2]{Phase 1 work packages adapted from the proposal \cite{brief} for the EVE-NG testbed. The two paths describe research tasks. Chapter~\ref{ch:results} reports their implementation status.}
+\caption[Detection and access control in the hospital network]{Our network and detection studies address different parts of the same response. The final row identifies proposed extensions. Chapter~\ref{ch:results} reports their implementation status.}
 \label{fig:stages}
 \end{figure}
 
 
+\section{Scope of the study}\label{sec:scope}
+We study the path from a ward workstation to a protected service in the hospital data centre. Along that path, the gateway can deny a single operation and the access switch can restrict an entire endpoint. We examine the evidence needed for each intervention and the traffic measurements available to inform it.
 
-\subsection{Research questions}
-\point{RQ1. What information survives a change in observation point?}
-We test whether models retain their ranking and false alarm behaviour when restricted to features that a network and transport layer observer could obtain. Removing ports provides a second test of reliance on a particular service arrangement.
+\point{Access to a clinical service.} We use a hospital campus model in EVE-NG to specify the paths from workstations and medical devices to the data centre. The clinical gateway uses synthetic observations and two staff roles. A doctor and a nurse with active sessions can both read the observations. Only the doctor has permission to request printing. This example lets us hold the network location constant while varying the requested action and the user's role. We examine the authorization logic in the gateway source code. We use a separate test portal to exercise request handling with synthetic identities. Neither test involves patient records or a physical printer.
 
-\point{RQ2. How well does a centralized detector classify the selected traffic?}
-We compare the available deep models with tabular references. We examine macro-$F_1$, class-specific misses and false alarms alongside accuracy. Each figure must identify the corpus and the input definition.
+\point{Control at the access switch.} We examine how a policy decision affects the forwarding path of a particular workstation. In a separate Open vSwitch lab, we compare a selected port with an unaffected port before a restriction, while it is active and after it expires. We use replayed events and require operator approval. This setup isolates the effect of the rule change. The traces establish which path the software switch selected under the test conditions. Measuring a live hospital's response time would require synchronized observations at the sensor, gateway and switch.
 
-\point{RQ3. Which controls have been demonstrated at the access boundary?}
-We test whether two authenticated users can receive different decisions for the same operation and whether the access bridge preserves the intended gateway path while restricting the tested peer path.
+\point{Detection and feature engineering.} We study distributed denial-of-service traffic using three public datasets. Edge-IIoTset contains packet observations, TON\_IoT records connections and CICIDS2017 reports flows \cite{edge,ton,cic}. We train and evaluate models separately for each dataset because a packet length and a connection's total byte count describe different events. A five-class analysis on Edge-IIoTset helps identify which traffic categories contribute to classification errors.
 
-\point{RQ4. What must an edge client retain and exchange?}
-We specify the feature contract, local transformations and update protocol, then identify the measurements needed before moving the centralized model to independent sites.
+Our feature engineering (FE) addresses what a sensor can observe at decision time. On Edge-IIoTset we derive three binary indicators for TCP, UDP and ICMP before discarding header fields that could identify a particular capture. We then compare the full feature set, a restricted set of network and transport measurements, and a version that also excludes port numbers. We use macro-$F_1$ and the benign false positive rate to assess how those choices affect a detector. Chapter~\ref{ch:learning} details the transformations and Chapter~\ref{ch:results} reports the comparisons.
 
-\begin{table}[!htbp]\centering\singlespacing\caption{Acceptance criteria and the strongest available observation}\label{tab:accept}\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{2.2cm}YY@{}}\toprule
-\textbf{Question}&\textbf{Evidence required}&\textbf{Available evidence}\\\midrule
-RQ1 & Matched full and restricted feature evaluations & Three independent benchmark tables, including port removal.\\
-RQ2 & Centralized test scores with a stated denominator & Per-corpus neural comparisons and a separate grouped TON baseline.\\
-RQ3 & Role decisions, targeted restriction and expiry & Local HTTP results and software-switch traces with dummy ports.\\
-RQ4 & Client data and parameter interfaces & Design and a preliminary local feasibility exercise. Site-level evidence remains open.\\
-\bottomrule\end{tabularx}\end{table}
+\point{Limits of the evaluation.} The centralized experiments establish the reference for future federated learning. We specify the client inputs, the aggregation procedure and the expected parameter volume. A separate integration proof of concept (PoC) illustrates the format of a detector message. Its model scores are outside the evaluation. Distributed training, detection of previously unseen attack families and automatic isolation on the complete campus topology remain open tasks.
 
+\section{Academic and practical contributions}\label{sec:work}
+\subsection{Academic contribution}
+We examine how the information available to a network sensor affects the conclusions drawn from an intrusion detection benchmark. In particular, we separate the effect of removing port numbers from the broader effect of removing application fields. Comparing the restricted and port-free inputs within each corpus gives us a way to study that question without changing both the dataset and the classifier in the same comparison.
 
+For the hybrid neural model, removing ports reduced macro-$F_1$ by 0.0295 on Edge-IIoTset and by 0.0010 on CICIDS2017 (Table~\ref{tab:ports}). This difference matters for the design of a shared model. Departments may expose different counters or aggregate traffic at different intervals. Our analysis identifies the input definitions that participating sites must reconcile before comparing local and federated models. The measurements leave open how much of the difference is due to traffic composition, collection tools or the unit of observation.
 
-\section{Scope and experimental evidence}
-We chose EVE-NG to retain the named interfaces and device images of the hospital design. Chapter~\ref{ch:integration} describes the two lab topologies and their resource requirements. In the principal hospital example, a change to the doctor's session alters what the gateway permits. A separate software-switch exercise tests whether a restriction can affect one port while preserving another. Its synthetic identities are test fixtures. An application response, a switch trace and a completed print job require separate evidence.
+\subsection{Practical contribution}
+Our team developed a procedure for checking whether an intervention affects the intended resource and endpoint. At the application layer, we keep the resource fixed and vary the role and operation. At the network layer, we keep the destination fixed and compare the target port with a neighbouring port. We repeat the forwarding check after the restriction expires. This last comparison can reveal a rule that disrupts an unrelated workstation or remains active after the incident has ended.
 
-The project has two software snapshots and two experimental records. The campus repository \cite{campus} specifies network intent and deployable service components. The separate integration branch \cite{integration} reduces that topology to a manageable policy experiment. The AI report \cite{phase} describes centralized baselines and feature studies. The archived integration run \cite{run} records the small federated model and the response tests. Throughout this report, \emph{benchmark} refers to the first learning study and \emph{integration run} to the second.
-
-The scope is binary DDoS detection with a separate five-class diagnostic study. Ransomware detection, unknown attack identification and automatic blocking across all campus switches would require additional data and validation. Likewise, holding an application's print request does not establish network admission control. The experimental access network is already reachable when a subject requests a print job.
-
-
-\section{Contributions}\label{sec:work}
-The methodological contribution is a comparison of detector inputs under three observation conditions. The engineering contribution is a way to check a proposed access change against a known switch attachment and an unaffected peer. Together they identify a practical limit on automated prevention. Even a correct traffic label cannot identify which device should be restricted when the attachment record is stale.
-
-
-\subsection{Work undertaken jointly}
-The team selected the hospital scenario, defined the boundaries between traffic analysis and access policy, agreed on a DDoS evaluation scope and specified what a reversible response should preserve. The common deliverable is a design in which the model, policy and network components can be reviewed independently and then exercised as a single controlled scenario. The following allocation identifies principal responsibilities. A shared artifact can involve more than one contributor.
-
-\subsection{Nguyễn Đặng Minh Trường, 2353262}
-The team leader coordinates integration across the network and AI workstreams. This responsibility includes reconciling endpoint names and addresses, linking the scorer to a policy proposal, distinguishing review from execution and defining the control endpoint used to assess collateral effects. The leader also supports the data audit and model comparisons and reviews how network changes can be staged on EVE-NG. The corresponding evidence is the integration path in Sections~\ref{sec:response} and~\ref{sec:verify} and the run reconciliation in Appendix~\ref{app:repro}.
-
-\subsection{Lê Minh Hào, 2310846}
-The AI workstream covers exploratory analysis, label scope, split discipline, model selection, feature ablation and the interpretation of errors. Its main handoff is the feature contract and evidence on which architectures warrant federation. Chapter~\ref{ch:learning}, the benchmark results in Chapter~\ref{ch:results} and Appendix~\ref{app:audit} identify these contributions. The integration run is a separate team experiment and does not imply that every benchmark model has been federated.
-
-\subsection{Triệu Thuận Toàn, 2353196}
-The network workstream covers the campus topology, address plan, switch provisioning, separation of device classes and SDN enforcement requirements. It also covers the network side of the protected printing scenario, including the route to the gateway and the scope of a switch restriction. The main technical material is in Chapter~\ref{ch:integration} and the topology checks in Appendix~\ref{app:checks}.
-
-\begin{table}[!htbp]\centering\singlespacing\caption{Interfaces between workstreams and the evidence used for acceptance}\label{tab:owners}\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.25cm}YY@{}}\toprule
-\textbf{Lead responsibility}&\textbf{Handoff to another member}&\textbf{Acceptance question}\\\midrule
-Hào, data and models & Ordered features, transform, class map and validation threshold to Trường & Does the exported scorer reproduce held-out scores?\\
-Toàn, infrastructure & Zone, switch, attachment and permitted service paths to Trường & Can the operator select one endpoint without interrupting its neighbour?\\
-Trường, integration & Linked decisions and discrepancies to both workstreams & Can a reviewer reconstruct the evidence for an action and its expiry?\\
-Shared evaluation & Consolidated results and remaining experiments & Are modeled, measured and proposed behaviours clearly distinguished?\\
-\bottomrule\end{tabularx}\end{table}
-
-
+The procedure gives an operator distinct checks for three common failures. An incorrect print decision calls for inspection of the session and role rules. An unexpected interruption on the neighbouring port calls for inspection of the switch binding and rule scope. A missing recovery calls for inspection of the temporary rule and its lifetime. The campus inventory, access matrix and forwarding traces in Chapters~\ref{ch:integration} and~\ref{ch:results} provide the information needed to carry out those checks.
 
 \section{Organization of the report}
-Chapter 2 develops the network, trust and learning concepts used in the design. Chapter 3 follows the traffic records through preprocessing, local modelling and aggregation. Chapter 4 places those components in the hospital network and derives an enforcement decision. Chapter 5 evaluates the detector and the network controls using the records available in Phase 1. Chapter 6 relates the results to the research questions and identifies the measurements needed before autonomous response.
+Chapter 2 introduces the principles of network control, trust and learning. Chapter 3 explains the centralized experiments and develops the proposed federated design. Chapter 4 connects the detector interface to the clinical gateway and the access switch. Chapter 5 reports the classification results and laboratory checks. Chapter 6 discusses their limits and the next steps toward distributed training and live evaluation.

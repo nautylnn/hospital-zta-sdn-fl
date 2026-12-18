@@ -10,7 +10,7 @@ plates=re.findall(r'\\includegraphics\[width=\\linewidth\]\{graphics/([^}]+)\.pd
 nums=re.findall(r'\\numberline \{([\d.A-Z]+)\}',Path('main.lof').read_text(encoding='utf8'))
 assert len(plates)==len(nums),(plates,nums)
 a=PdfWriter()
-a.add_metadata({'/Title':'Graduation Project | Phase 1 | Figures'})
+a.add_metadata({'/Title':'Hospital edge security | Figures'})
 for j,(n,k) in enumerate(zip(nums,plates)):
     d=PdfReader('graphics/'+k+'.pdf')
     assert len(d.pages)==1

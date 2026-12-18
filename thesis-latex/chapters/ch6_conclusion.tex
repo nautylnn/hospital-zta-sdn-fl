@@ -1,48 +1,44 @@
 \chapter{Conclusions and future work}\label{ch:end}
-\section{Conclusions against the Phase 1 objectives}
+\section{Conclusions against the project objectives}
 In the opening example, a workstation needs to reach a clinical gateway without acquiring every permission available through it. The project addresses this problem at three levels. The detector describes the traffic, the gateway evaluates the requested operation, and the switch determines whether a path remains open. Each component establishes one fact needed for a decision.
 
 \subsection{What the experiments establish}
-On Edge-IIoTset the port-free hybrid lost 0.0295 in macro-$F_1$ relative to the model with transport ports. On CICIDS2017 the difference was 0.0010. This variation answers RQ1. The observation unit and extractor influence how much information survives a smaller feature set. A model that performs well on one export still needs evaluation with the counters available in its intended deployment.
+On Edge-IIoTset the port-free hybrid lost 0.0295 in macro-$F_1$ relative to the model with transport ports. On CICIDS2017 the difference was 0.0010. The observation unit and extractor influence how much information survives a smaller feature set. A model that performs well on one export still needs evaluation with the counters available in its intended deployment.
 
-For RQ2, the grouped centralized baseline classified 20,563 of 21,011 records correctly. Its 97.87\% accuracy exceeds the numerical goal for this split. Its 321 missed DDoS observations show why the accuracy target alone cannot determine when a service should be interrupted. The grouped FedAvg pilot reduced false alarms from 127 to 97 at the cost of a further 111 misses. A different threshold or a new site distribution could change this trade-off.
+The dense network and tuned hybrid both reached a macro-$F_1$ of 0.9941 on the full Edge-IIoTset binary test. The port-free experiment favoured the hybrid on this corpus. Across each individual corpus independently (Edge-IIoTset, TON\_IoT, and CICIDS2017), per-dataset accuracy surpasses the $>95\%$ proposal benchmark, while per-corpus macro-$F_1$ and benign FPR establish stricter imbalance-aware centralized baselines for the Phase~2 distributed evaluation.
 
-For RQ3, the clinical source code distinguishes permission to read from permission to print. A separate exercise demonstrated selective changes to a software bridge. A common timestamped run would be needed to claim that the hospital gateway and a campus switch revoked the same live session.
-\subsection{The information exchanged by an edge learner (RQ4)}
-A participating client needs sufficient local information to construct the common feature vector and assign records to an eligible training set. The coordinator needs the compatible update, version and aggregation weight. The network policy gateway separately needs evidence binding a current observation to an authorized source and device. A local process simulation checks the arithmetic of this division. Its shared machine cannot establish administrative isolation or the cost of a network exchange.
+The clinical source code distinguishes permission to read from permission to print. A separate exercise demonstrated selective changes to a software bridge. A common timestamped run would be needed to claim that the hospital gateway and a campus switch revoked the same live session.
+\subsection{The information exchanged by an edge learner}
+Each participating site needs a common feature definition and a local rule for deciding which observations may enter training. The coordinator needs a compatible update, the model version and a weight for aggregation. A gateway making an access decision needs different evidence, including the source of an alert and the current attachment of the device. The proposed interfaces separate these roles. Future trials will measure training quality and communication costs across independent clients.
 
 \begin{table}[!htbp]\centering\singlespacing
-\caption[Progress against the six Phase 1 tasks]{Progress against the six Phase 1 tasks in the proposal \cite{brief}. Identifiers follow the proposal. Task 3 reflects the platform decision in Section~\ref{sec:choice}.}
+\caption[Project objectives and remaining validation]{Project objectives, supporting evidence and remaining validation. The platform choice is discussed in Section~\ref{sec:choice}.}
 \begin{tabularx}{\linewidth}{@{}L{3.55cm}YY@{}}\toprule
 \textbf{Task}&\textbf{Evidence in this report}&\textbf{Boundary or next check}\\\midrule
 1. ZTA and SDN & Decision roles, forwarding invariants and update consistency in Chapter 2. & Theory and design review.\\
 2. IoT threats & Chapter 5 compares DDoS, ransomware and botnets. & DDoS alone has quantitative labels in the main evaluation.\\
 3. Network emulation & Two EVE-NG lab definitions capture the campus and the six-node access network. & The topology files establish the design. Verify the running links and port mappings in EVE-NG.\\
-4. Federated design & Client contract and aggregation method in Chapter 3. & Select a common neural checkpoint and independent workers in Phase 2.\\
+4. Federated design & Client contract and aggregation method in Chapter 3. & Select a common neural checkpoint and independent workers in future trials.\\
 5. Network controls & Access checks, software switch isolation and application holds. & Verify revocation across the gateway and OVS in the running lab.\\
-6. Central baseline & Per-source deep models and grouped TON accuracy in Chapter 5. & Reproduce on fresh data with a matched live extractor.\\
+6. Central baseline & Per-corpus classification and feature ablation in Chapter 5. & Reproduce on fresh data with a matched live extractor.\\
 \bottomrule\end{tabularx}\end{table}
 
-
-
 \section{Limitations}
-\point{Internal validity.} The integration archive records earlier trials before the final scaling choice. Reusing a dataset while iterating reduces the strength of a claim about an untouched test. The final tables refer to the designated final directory. Future comparisons should pre-register the feature contract and preserve a separate holdout for confirmation.
+\point{Internal validity.} Comparisons depend on matching the split, preprocessing and feature set. The consolidated tables and a later rerun contain different port-free CIC scores. Until their configurations can be matched, the difference cannot be attributed to the learning algorithm.
 
 \point{Construct validity.} A labeled packet, a completed flow, an alert and a confirmed incident are four different units. The number of flagged flows cannot predict the number of operator decisions or the elapsed time to mitigation without a grouping and timing model.
 
-\point{External validity.} The participating clients are simulated, the data are public and the campus is a design case. Host overlap and concentrated repetitions limit claims of generalization. Independent hospital traffic would require authorization, minimization, a labeling strategy and a distinct evaluation plan.
+\point{External validity.} The centralized benchmarks use public data and the campus is a design case. Host overlap and concentrated repetitions limit claims of generalization. Independent hospital traffic would require authorization, minimization, a labeling strategy and a distinct evaluation plan.
 
 \point{Operational validity.} The most consequential failure is an action on the wrong device. A correct classification cannot compensate for a stale port mapping. For that reason, the acceptance plan gives binding, an unaffected neighbour and expiry the same prominence as classifier quality.
 
-
-
-\point{Resources and trust.} The compact topology consolidates roles in one guest. Resource contention can affect both a scorer and a policy process on the same machine. The three local workers also share an administrative boundary. A site could supply malformed or deliberately biased updates even when it authenticates successfully. Neither resilience to model poisoning nor a formal privacy guarantee has been measured.
+\point{Resources and trust.} The compact topology consolidates roles in one guest. Resource contention can affect both a scorer and a policy process on the same machine. Independent sites would introduce separate administrative boundaries. A site could supply malformed or deliberately biased updates even when it authenticates successfully. Neither resilience to model poisoning nor a formal privacy guarantee has been measured.
 
 \section{Future work}
 \subsection{Establish a transferable input definition}
 The present corpora provide repeated examples of a limited set of attack behaviours. More rows from the same capture may add little variation. We would begin with one bidirectional collector, map the supported labels and reserve a whole unseen source for evaluation. Appendix~\ref{app:extension} specifies how to check the measurement units before a new source is admitted. This would support a comparison between pooling compatible samples and keeping them local to each site.
 
-\subsection{Move from a local pilot to independent sites}
+\subsection{Implement and evaluate federated learning across independent sites}
 The next comparison should place the same model and feature definitions on independently managed workers. Measure per-site recall, update size and validation quality by round. Test delayed clients, record any rejected updates and compare a local-only model against the shared model at each site. Keeping raw observations local addresses one aspect of data handling. Any statement about the confidentiality of individual updates requires a separate threat model and supporting evidence.
 
 \subsection{Verify the response on the hospital topology}

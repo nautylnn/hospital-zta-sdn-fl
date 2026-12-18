@@ -9,7 +9,7 @@ base=Path(__file__).resolve().parent
 os.chdir(base)
 for k,f in zip('rbm',['times','timesbd','consola']):
     pdfmetrics.registerFont(TTFont(k,str(Path(os.getenv('WINDIR','C:/Windows'))/'Fonts'/(f+'.ttf'))))
-N='#151515';B='#333333';T='#666666';R='#484848';G='#333333';L='#B0B0B0';W='#FFFFFF';P='#F4F4F4';Q='#EDEDED';H='#E4E4E4'
+N='#102D50';B='#135DB2';T='#00776F';R='#B43C25';G='#324862';L='#ACBED1';W='#FFFFFF';P='#E9F2FF';Q='#DCF5EE';H='#FFE8DC'
 c=None
 def begin(name,h,title,tag):
     global c,F
@@ -25,7 +25,7 @@ def txt(x,y,s,z=11,col=N,font='r',a='l',limit=500):
     w=pdfmetrics.stringWidth(s,font,z)
     if w>limit: z*=limit/w; w=limit
     if z<8.85 or (a=='l' and x+w>500) or (a=='r' and x-w<0): print(F,s,z,x,w)
-    c.setFont(font,z); c.setFillGray(1 if col==W else 0)
+    c.setFont(font,z); c.setFillColor(HexColor(col))
     {'l':c.drawString,'c':c.drawCentredString,'r':c.drawRightString}[a](x,y,s)
 def mid(x,y,s,*args,**kw):txt(x,y,s,*args,a='c',**kw)
 def style(col,w,d):
@@ -112,7 +112,7 @@ for i,(a,b) in enumerate([('Training','Fit transforms and models'),('Validation'
 for x in (82,250,418):path([(x,185),(x,198),(250,198)],T,1,False,False)
 ar(250,198,250,211)
 mid(250,228,'Compare full, restricted and port-free inputs within each corpus',11,N,'b')
-mid(250,242,'The integration experiment uses a separate grouped TON split.',10,G)
+mid(250,242,'Evaluate each centralized model on its own held-out test set.',10,G)
 
 begin('models',231,'What each neural model reads','Centralized study')
 for i,(a,b,d) in enumerate([('Dense','All fields together','Fully connected layers'),('1D CNN','Adjacent fields','Local convolutions'),('BiLSTM','Both field directions','Two recurrent layers'),('CNN + BiLSTM','Pooled feature sequence','Convolution, then recurrence')]):
@@ -178,7 +178,7 @@ for x,s,k in zip(xs,['Browser','Print gateway','Policy and sink'],['user','gate'
     icon(x,54,k);mid(x,82,s,11.5,N,'b');line(x,89,x,232,L,1,True)
 for a,b,y,s,col in [(67,244,109,'Request a job',B),(244,67,136,'Challenge  /  120 s job',B),(67,244,163,'Confirm with fresh TOTP',B),(244,433,163,'Check role, binding and hold',T)]:
     ar(a,y,b,y,col);mid((a+b)/2,y-6,s,10.2,col,'b')
-for y,t,s,col,bg in [(181,'Student   /   403','Valid proof, no print entitlement',R,H),(210,'Lecturer   /   200','Eligible job accepted by simulated sink',T,Q)]:
+for y,t,s,col,bg in [(181,'Nurse   /   403','Valid proof, no print entitlement',R,H),(210,'Doctor   /   200','Eligible job accepted by simulated sink',T,Q)]:
     box(7,y,486,24,bg);txt(16,y+16,t,11,col,'b');txt(244,y+16,s,10.6,col,'b')
 
 
@@ -198,7 +198,7 @@ for i,(s,v) in enumerate([('LightGBM',[9,12,266]),('XGBoost',[7,25,316]),('Dense
     y=74+28*i;txt(7,y+4,s,11,N,'b')
     for x,n in zip([165,296,427],v):
         box(x-63,y-12,126,24,P)
-        box(x-63,y-12,126*n/390,24,'#BCBCBC',r=0)
+        box(x-63,y-12,126*n/390,24,'#82ACDF',r=0)
         mid(x,y+4,f'{n/10000:.4f}',11.5,N,'b')
 note(193,'Shared bar scale from 0 to 0.0390. Loss = restricted score with ports minus score without ports.')
 
@@ -243,7 +243,7 @@ for i,s in enumerate(['Isolated','Restrict one','Hold all']):
     for j,(lab,n,total) in enumerate([('OVS-A',[8,4,0][i],44),('OVS-B',[4,0,0][i],20)]):
         y=71+j*41
         if not i:txt(6,y+5,lab,11,N,'b');txt(6,y+20,f'{total} test cases',10,G)
-        for k in range(total):box(x+(k%11)*8.6,y+6*(k//11),7,4,T if k<n else '#DDDDDD',r=0.5)
+        for k in range(total):box(x+(k%11)*8.6,y+6*(k//11),7,4,T if k<n else '#D7E3F0',r=0.5)
         txt(x-5,y+9,str(n),11.5,T if n else R,'b','r')
 note(166,'Each mark is one test case. Numbers count forwarded cases. The remaining cases are drops.')
 

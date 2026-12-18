@@ -1,8 +1,8 @@
 \section{Extending the data beyond one laboratory}\label{sec:expansion}
 \subsection{What is simple about the current task?}
-A large archive can present a simple learning problem when a few recurring configurations account for much of its label distribution. The integration experiment selects only benign and designated DDoS observations, admits only TCP and UDP, and divides a single source among three computational clients. It never requires an operator to interpret an unfamiliar attack category. The learning algorithm never has to reconcile independent measurement systems.
+The binary task restricts the range of decisions a detector must make. A high score on a familiar traffic mix leaves open how the detector will handle a new device type, an unfamiliar application or a change in the observation interval. Adding more records from the same capture may preserve the same blind spots.
 
-This simplification coexists with difficult individual cases. Five recurring vectors cover more than two fifths of the test observations in Section~\ref{sec:collisions}, yet neither fitted model recognizes a DDoS record with no recorded reply. A larger sample from the same distribution could add many examples of the most familiar patterns without resolving these misses. The purpose of adding data should be to test an identifiable gap in coverage.
+The port-removal study in Chapter~\ref{ch:results} provides a practical criterion for selecting a new source. A corpus with similar services on different ports would help distinguish dependence on a port convention from dependence on the underlying traffic pattern. A second collector observing the same activity could isolate differences caused by measurement.
 
 Sommer and Paxson examine the difficulty of transferring intrusion detection from a controlled distribution to an operational environment \cite{closed}. Arp et al.\ identify choices in data preparation and evaluation that can distort security machine learning results \cite{arp}. In this project, an important risk is that a detector recognizes the measurement system that created an observation.
 
@@ -28,7 +28,7 @@ CIC-DDoS2019 is an appropriate first candidate because the existing review thres
 IoT-23 and UNSW-NB15 have a different role. A first evaluation should preserve labels outside the binary task and report their score distributions separately. A high score for another malicious class may be useful to an analyst. Counting it as a correct DDoS prediction would change the target after observing the result. Labeling every unfamiliar attack as benign would produce a misleading false-positive rate.
 
 \subsection{Harmonizing measurements before model fitting}
-The preferred route begins with permitted captures and a versioned bidirectional flow meter. Existing exports can follow a second route if their fields have compatible meanings. IPFIX defines a flow export protocol and its bidirectional extension describes how to represent both directions \cite{ipfix,biflow}. A common encoding still leaves choices about timeouts, originator assignment and incomplete observations.
+Flow monitoring spans observation, export and analysis \cite{ipfix}. We would start with authorized captures and a versioned bidirectional meter. When only exported records are available, the adapter must establish how the collector selected the originator, ended an inactive flow and handled a connection that extended beyond the capture window.
 
 \begin{figure}[!htbp]\centering
 \includegraphics[width=\linewidth]{graphics/admission.pdf}
@@ -36,7 +36,7 @@ The preferred route begins with permitted captures and a versioned bidirectional
 \label{fig:admission}
 \end{figure}
 
-For example, NFStream's documented default byte accounting mode counts link-layer bytes, while mode 1 selects IP accounting \cite{nf}. Zeek's connection log distinguishes payload-oriented byte fields from IP byte counters \cite{zeek}. An adapter that copies the first column containing the word \emph{bytes} can introduce a systematic bias. This difference is larger in relative terms for short acknowledgements than for long transfers.
+NFStream provides one example of a framework for extracting network measurements \cite{nf}. Consider two collectors that both report bytes. If one includes link headers and the other counts only IP bytes, their totals diverge by an amount that depends on the number of frames. This difference is proportionally larger for short acknowledgements than for long transfers. The adapter should verify the counting convention on a controlled capture before mapping either field to the common schema.
 
 Assume a reference parser reports three originator IP packets of 60, 60 and 100 bytes. Their total is 220 bytes. If another meter counts exactly 14 additional bytes per packet, the total becomes 262. The derived mean grows from 73.33 to 87.33 bytes per packet. Both columns could be called \emph{originator bytes}. Applying one fixed correction to all records would still be unsound when the frame format changes.
 

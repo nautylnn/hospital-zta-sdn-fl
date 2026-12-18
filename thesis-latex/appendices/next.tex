@@ -1,16 +1,16 @@
-\chapter{Proposed evaluation beyond Phase 1}\label{app:future}
+\chapter{Proposed evaluation of the distributed system}\label{app:future}
 This appendix sets out future experiments. The planning intervals are estimates for discussion with the supervisor. They do not specify deadlines or completed milestones.
 
-\section{A proposed sequence for Phase 2 experiments}
-The following plan adapts the fourteen-week work packages in the AI study \cite{phase}. Each stage ends in a reviewable artifact. A later stage can use the last validated artifact if a new candidate fails a gate.
+\section{A proposed experimental schedule}
+Our plan follows a fourteen-week evaluation schedule described in the project materials (Appendix~\ref{app:repro}). Each stage ends in a reviewable artifact. A later stage can use the last validated artifact if a new candidate fails a gate.
 
 \subsection{Weeks 1--3. Establish a common observation}
-Hào and Trường should freeze a schema for direction, time units, byte accounting, missing values and flow termination. Toàn should provide isolated mirror and reference capture points. A small set of authorized, non-clinical example sessions should include a reply, no reply, a short control exchange and a long transfer. The exit artifact is a matched table of expected and observed counters with discrepancies explained. If the time or byte interpretation remains ambiguous, retain the offline evaluation and defer claims about live inference.
+We will define a schema for direction, time units, byte accounting, missing values and flow termination. We will provide isolated mirror and reference capture points. A small set of authorized, non-clinical example sessions should include a reply, no reply, a short control exchange and a long transfer. The exit artifact is a matched table of expected and observed counters with discrepancies explained. If the time or byte interpretation remains ambiguous, retain the offline evaluation and defer claims about live inference.
 
 \subsection{Weeks 4--7. Compare independent clients}
-The first distributed run should reproduce the small MLP on separate workers while preserving the current groups. The next comparison should introduce a host-disjoint or time-disjoint split and repeat the trial across predeclared seeds. A local-only reference for each participating site is necessary to answer whether the global model helps the least represented zone. The global result alone cannot answer this question.
+The first distributed run should train a common neural model on separate workers with a documented partition. The next comparison should introduce a host-disjoint or time-disjoint split and repeat the trial across predeclared seeds. A local-only reference for each participating site is necessary to answer whether the global model helps the least represented zone. The global result alone cannot answer this question.
 
-A subsequent experiment can vary heterogeneity through a semantic partition and Dirichlet allocations with concentration parameters 0.5 and 0.1, as proposed in the Day 11 guide. Record label histograms before each run. Compare FedAvg with FedProx at equivalent communication budgets. The exit artifact is a per-client learning curve with examples processed, elapsed time, participation and transfer volume.
+A subsequent experiment can vary heterogeneity through a semantic partition and Dirichlet allocations with concentration parameters 0.5 and 0.1, as proposed in the experimental plan. Record label histograms before each run. Compare FedAvg with FedProx at equivalent communication budgets. The exit artifact is a per-client learning curve with examples processed, elapsed time, participation and transfer volume.
 
 \subsection{Weeks 8--10. Calibrate scores and profile the edge}
 Use a separate calibration subset or a nested validation procedure. Compare the raw score with temperature scaling and an affine mapping of logits. Report reliability bins with their sample counts and a proper scoring rule alongside macro-$F_1$. Select a review threshold subject to an explicit false alarm budget and document what happens if no threshold satisfies it.

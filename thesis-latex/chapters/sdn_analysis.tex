@@ -4,7 +4,7 @@ The original campus OpenFlow proposal gave researchers a way to experiment with 
 
 If the department removes printing rights from one clinician, the gateway can refuse a new job immediately after the relevant entitlement expires or is revoked. Moving that clinician to another VLAN would affect every application on the endpoint. Conversely, if the endpoint sends traffic to an unauthorized neighbour, changing the clinician's print permission cannot prevent the frames reaching that neighbour. The SDN application has to reason about a path. The gateway has to reason about an operation. Both may act on the same machine for different reasons.
 
-Enterprise network guidance discusses how segmentation, identity and access mechanisms interact across network boundaries \cite{sp215}. For the small laboratory the minimum useful control unit is a single observed attachment on a dedicated access bridge. This choice makes a restriction reversible and its effect observable. It requires an unusually strong assumption for a campus network. A switch port occupied by an access point, a shared phone and computer, or a downstream unmanaged switch may represent several users. A correct decision about one host could still disrupt all of them.
+Micro-segmentation narrows the paths available to an endpoint \cite{syed}. In our laboratory the smallest unit of control is one attachment on a dedicated bridge. A workstation connected directly to that port can be isolated independently. On a campus switch, the same port might serve a wireless access point or a downstream switch. Restricting it could interrupt every device behind it. We therefore require evidence of a unique binding before proposing a port-level action.
 
 \begin{table}[!htbp]\centering\singlespacing\caption{Scope of a change and the evidence needed to authorize it}\label{tab:scopechanges}
 \renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.25cm}YY@{}}\toprule
@@ -18,7 +18,7 @@ Change gateway binding & Network owner coordinates topology and forwarding revis
 \subsubsection*{Three different representations of one bridge}
 A desired configuration names a switch and its expected ports. A running bridge has a datapath identifier, interfaces and current port numbers. A forwarding table contains matches and instructions that direct frames. These structures change at different rates. A version-control commit fixes only the first representation.
 
-OVSDB defines a protocol for managing database state \cite{ovsdb}. The Open vSwitch schema describes relationships between bridges, ports, interfaces and controller configuration \cite{ovstable}. OpenFlow supplies the vocabulary for forwarding instructions \cite{ofspec}. The distinction matters after a virtual machine is recreated. An interface can have the expected descriptive name while its assigned OpenFlow port differs from a previous observation. Reusing a cached port number in that situation can make a syntactically valid operation affect the wrong machine.
+The architecture of Open vSwitch distinguishes configuration state from packet processing \cite{ovs}. We inspect the bridge, interface and port associations in the configuration database before constructing a forwarding rule. OpenFlow expresses the match and action \cite{campusflow}. When a virtual machine is recreated, a familiar interface name can acquire a different port number. A cached number could direct an otherwise valid rule to the wrong endpoint.
 
 \begin{figure}[!htbp]\centering
 \includegraphics[width=\linewidth]{graphics/sdnproof.pdf}
@@ -66,7 +66,7 @@ DNS and time & A gateway can respond while the identity exchange fails on naming
 Remote backend & The IP destination can differ from the Ethernet next hop. & Verify that only the proxy can submit a job to the backend.\\
 \bottomrule\end{tabularx}\end{table}
 
-Open vSwitch documents how VLAN handling depends on the forwarding path and how explicit actions relate to normal switching \cite{ovsdesign}. A port label in the database alone is a weak basis for predicting the result of explicit output instructions. The review topology therefore benefits from an explicit untagged condition. A later tagged uplink must identify where tags are introduced, which identifiers are accepted and where they are removed. Tests must observe both ingress and egress frames.
+A VLAN entry in the bridge configuration supplies only part of the information needed to predict a forwarding decision. We also inspect the actions selected for the packet \cite{ovs}. The review topology uses an explicit untagged condition. A future tagged uplink test should record the accepted VLAN identifiers and observe where tags are added and removed at both ends.
 
 \subsection{Consistency during policy changes}
 \subsubsection*{Why two correct configurations can fail during an update}
@@ -74,7 +74,7 @@ Suppose revision $r$ routes portal requests toward gateway $g_1$ and revision $r
 
 Consistent network update research distinguishes properties of individual packets from those of longer exchanges \cite{update}. A packet can follow a complete valid path while successive packets of a session reach different stateful gateways. A print workflow spanning a challenge, a confirmation and a backend acknowledgement needs a stronger application-level property. Either all stages refer to the same pending job and policy context, or the gateway rejects the confirmation and requests a new decision.
 
-The reviewed helper uses the bundle operation of the installed Open vSwitch tooling with an OpenFlow 1.3 selection. The exact negotiation and extension support must be checked on the intended implementation \cite{ofctl,ofspec}. This use of a local tool does not establish bundle portability across all 1.3 switches. Even a successfully applied atomic update on one bridge leaves a separate synchronization problem across bridges.
+Our helper requests a bundle through the installed Open vSwitch tools with OpenFlow 1.3 selected. We would verify support on each target switch before deploying the configuration. Coordination across bridges remains a distinct problem even if a single bridge applies its changes atomically \cite{update}.
 
 \subsubsection*{A recovery plan for two switches}
 A useful deployment record includes the previously observed revision on each device, the proposed revision, the plan digest and an expiry time for approval. The coordinator should stop if a live binding differs from the one approved during review. For a planned migration, the old path should remain valid until the replacement is ready, provided the old path still satisfies the security policy. Urgent revocations require a different choice because restoring an obsolete permit could recreate the exposure.

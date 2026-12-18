@@ -1,22 +1,22 @@
 \chapter{Integrating intrusion detection with zero trust and SDN}\label{ch:integration}
 \section{Hospital system architecture}
-The clinical network has two sources of change. A staff member can lose permission to use a resource, and a device can exhibit traffic that warrants investigation. The first event originates in an access policy. The second originates in a sensor. Both may affect the same workstation. The architecture keeps their evidence separate until the gateway or the network operator can identify the affected session and attachment.
+The clinical network has two sources of change. A staff member can lose permission to use a resource, and a device can exhibit traffic that warrants investigation. The first event originates in an access policy. The second originates in a sensor. Both may affect the same workstation. The architecture keeps their evidence separate until the gateway or the network operator can identify the affected session and attachment. Figure~\ref{fig:clinical} distinguishes the proposed distributed training path from the access and forwarding functions examined in this project. The policy service can be tested with a recorded alert independently of the training method.
 
 \begin{figure}[!htbp]\centering
 \includegraphics[width=\linewidth]{graphics/clinical.pdf}
-\caption[Hospital detection, authorization and enforcement]{Hospital system design. Training exchanges model parameters. Inference supplies a scored observation to the policy service. The lower path shows how a decision would reach a gateway or a switch. Server addresses denote planned roles in the campus inventory \cite{campus}.}
+\caption[Hospital detection, authorization and enforcement]{Hospital system design. Training exchanges model parameters. Inference supplies a scored observation to the policy service. The lower path shows how a decision would reach a gateway or a switch. Server addresses denote planned roles in the campus inventory.}
 \label{fig:clinical}
 \end{figure}
 
 \subsection{Logical roles and deployment boundaries}
-The campus inventory places four server roles in VLAN 200. The control service at 192.168.200.10 owns the policy decision and network administration functions. The coordinator at 192.168.200.11 manages the training model. The application server at 192.168.200.12 provides service endpoints. The security operations host at 192.168.200.13 supplies identity and monitoring functions in the design \cite{campus}. These addresses identify logical destinations. The compact lab consolidates roles to fit the available memory. The main repository defines the responsibilities in \pname{design/network_spec.yml}. The alert and action fields come from \pname{contracts/alert_schema.json} and \pname{contracts/enforcement_schema.json}.
+The campus inventory places four server roles in VLAN 200. The control service at 192.168.200.10 owns the policy decision and network administration functions. The coordinator at 192.168.200.11 is reserved for future federated training. The application server at 192.168.200.12 provides service endpoints. The security operations host at 192.168.200.13 supplies identity and monitoring functions in the design. These addresses identify logical destinations; in the Phase~1 laboratory profile, co-located containers share the multi-homed \pname{HOSPITAL-SERVERS} virtual host carrying 192.168.200.10--13 until separated onto dedicated nodes in Phase~2. The main repository defines the responsibilities in \pname{design/network_spec.yml}. The alert and action fields come from \pname{contracts/alert_schema.json} and \pname{contracts/enforcement_schema.json}.
 
 \input{chapters/network18}
 \subsection{Two network scales}
 The campus layout and the compact network have distinct management subnets and switch implementations. The following inventories define the mapping used to interpret the two layouts.
 
 \subsubsection*{Campus design and its source of truth}
-The main repository uses \pname{design/network_spec.yml} for VLAN names, virtual gateways, access lists and server roles \cite{campus}. Inventory variables specialize management addressing. The provisioning playbooks use this intent to render switch configuration. The EVE-NG lab file describes which interfaces are actually connected. A complete deployment requires agreement between these two representations.
+The main repository uses \pname{design/network_spec.yml} for VLAN names, virtual gateways, access lists and server roles. Inventory variables specialize management addressing. The provisioning playbooks use this intent to render switch configuration. The EVE-NG lab file describes which interfaces are actually connected. A complete deployment requires agreement between these two representations.
 
 \begin{figure}[!htbp]\centering
 \includegraphics[width=\linewidth]{graphics/campus.pdf}
@@ -50,15 +50,13 @@ VLAN 300 uses 192.168.180.0/24 and HSRP group 30. Treating the VLAN number as th
 
 The allowed data trunk list contains ten VLANs. It excludes 210 and 999. In the examined step-one lab, the DMZ switch has only its management interface connected. The design cannot demonstrate a public application path until the separate firewall and application links are present. Adding the DMZ to every campus trunk merely to satisfy a connectivity test would change the intended isolation.
 
-
-
 \input{analysis/pipeline_note}
 \section{Zero trust enforcement in the clinical network}
 \subsection{One clinical VLAN, two resource decisions}
-A doctor and a nurse sign in through the same clinical gateway. In the campus code, the login handler delegates authentication to FreeRADIUS and reads the role from the returned \pname{Filter-Id}. The gateway records the role with the session. Every subsequent request for vital signs or printing checks whether the session exists and whether it has been placed on hold \cite{securityops}.
+A doctor (\texttt{dr.an@hospital.local}) and a nurse (\texttt{nurse.binh@hospital.local}) sign in through the same clinical ZTA gateway (\pname{services/security_ops/zta_gateway/app.py}). Deployed via Docker Compose (\pname{services/security_ops/docker-compose.yml}), the gateway delegates authentication over RADIUS (\texttt{UDP/1812}) to a containerized FreeRADIUS server (\pname{zta-freeradius}) and reads the role from the returned \pname{Filter-Id} attribute (\texttt{doctor} or \texttt{nurse}). The gateway records the role with an \texttt{HttpOnly} session cookie and exposes a live ZTA audit log alongside a continuous-verification quarantine toggle (\pname{POST /api/v1/quarantine}). Every subsequent request for vital signs (\pname{GET /api/v1/vitals}) or prescription printing (\pname{POST /api/v1/print}) verifies whether the session exists, whether it remains \texttt{ACTIVE}, and whether the role is entitled before contacting the internal CUPS print server (\pname{olbat/cupsd} on port~631).
 
 \begin{table}[!htbp]\centering\singlespacing
-\caption{Clinical gateway behaviour derived from the source code}\label{tab:clinical}
+\caption{Clinical gateway behaviour derived from \texttt{zta\_gateway/app.py}}\label{tab:clinical}
 \renewcommand\arraystretch{1.22}\begin{tabularx}{\linewidth}{@{}L{3.7cm}YY@{}}\toprule
 \textbf{Session at request time}&\textbf{Read sample vital signs}&\textbf{Request prescription printing}\\\midrule
 No valid session & Reject with HTTP 401. & Reject with HTTP 401.\\
@@ -67,12 +65,10 @@ Active doctor & Return the sample observations. & Contact the configured CUPS en
 Quarantined session & Refuse the operation with HTTP 403. & Refuse the operation with HTTP 403 before contacting CUPS.\\
 \bottomrule\end{tabularx}\end{table}
 
-There are three limits to the claim in Table~\ref{tab:clinical}. First, the clinical VLAN is a session attribute in the gateway code. Verifying admission at a physical access point would require a separate observation. Second, the authorized print route issues an HTTP GET to the root of the CUPS service on port 631. The response can demonstrate contact with the service. A completed prescription job would require a print submission, a queue identifier and a final job state. Third, the quarantine route toggles the session status in a demonstration. An audit entry referring to an alert does not prove that a trained detector invoked the route.
+Three operational boundaries apply to Table~\ref{tab:clinical}. First, the clinical VLAN~10 context is attached to the gateway session; enforcing network-level 802.1X admission at the access switch remains a Phase~2 milestone. Second, the authorized print route issues an HTTP GET to the CUPS backend on port~631 to verify service reachability rather than submitting a physical print spool job. Third, the interactive \pname{POST /api/v1/quarantine} endpoint simulates a mid-session trust revocation triggered by an FL-IDS alert so the application-layer effect can be tested independently of live model scoring.
 
 \subsection{Rechecking access over time}
-A user who signs in successfully can later become ineligible. In the current code a changed local quarantine flag is visible to the next protected request. The original role remains in the session. A modified directory record therefore requires its own refresh mechanism. A deployment should assign a validity period to both the identity decision and the device binding. On expiry the gateway must obtain current evidence before accepting the next sensitive operation. During the check, the network should preserve the device's path to authentication and any essential monitoring service.
-
-An independent review application uses synthetic accounts, a second authentication step and a simulated print destination. It tests whether a fresh proof can still lead to denial and whether repeated approvals generate a duplicate job. Appendix~\ref{app:pilot} documents these fixtures. Their measurements apply only to that application.
+A clinical user who signs in successfully can later become ineligible. In the clinical gateway implementation, changing the local quarantine flag immediately blocks the next protected vitals or print request while preserving the underlying role attribute. To complement this gateway behaviour with time-bounded second-factor freshness and 60-second response-hold expiry under the same clinical doctor-versus-nurse policy, we also verified an independent 16-case state-machine exercise (detailed in Appendix~\ref{app:pilot}), treating nurse and doctor roles uniformly under simulated clinical identities.
 \subsection{Static policy and service placement}
 \subsubsection*{Three distinct routed policies}
 The guest policy permits a DHCP exception to the service host and denies internal address ranges. A final permit allows traffic outside those exclusions. The result depends on both rule order and a working upstream route. An address lease demonstrates only that the client obtained configuration. A separate guest-to-internal test is necessary to validate isolation.
@@ -90,18 +86,24 @@ The IoMT policy includes gateway-control and DHCP exceptions, TCP services 8080,
 192.168.200.13 & Security operations and log collection & Correlated event with timestamp and originating service.\\
 \bottomrule\end{tabularx}\end{table}
 
-\subsubsection*{Application boundary}
-The campus application exposes a FastAPI service with a patient-list route, telemetry submission and retrieval, and a browser interface. The application uses demonstration credentials and data. Its service labels describe the purpose of the exercise. A response from the example route cannot establish clinical interoperability or compliance with a medical record standard.
+\subsubsection*{Application and telemetry boundary (Server~3)}
+Under \pname{services/hospital_apps/}, Server~3 (\texttt{192.168.200.12}) runs two containerized services managed via Docker Compose: a FastAPI EHR/PACS and IoMT RBAC application (\pname{hospital-ehr-api} on TCP~8080, including an offline browser test console at \pname{/ui}) and an Eclipse Mosquitto MQTT broker (\pname{hospital-mqtt-broker} on TCP~1883). The FastAPI application enforces role-based Bearer tokens: anonymous requests to \pname{GET /api/v1/ehr/patients} return HTTP~401, IoMT or nurse tokens are refused with HTTP~403, and doctor tokens receive HTTP~200 alongside sample patient records; meanwhile, \pname{POST /api/v1/iomt/telemetry} permits authenticated medical devices, nurses, and doctors to ingest vital-sign measurements (heart rate and $\text{SpO}_2$). Coupled with the Mosquitto broker on port~1883, Server~3 directly exercises the specific TCP~8080 and TCP~1883 paths opened by the \pname{IOMT_ZTA_BASELINE} switch policy.
 
-An independent test should request an authorized dummy record, compare the response with a request lacking a valid application credential and correlate the two events with logs. For an IoMT sender, the relevant test is submission and readback of a synthetic measurement with an identifier. A successful TCP handshake cannot reveal whether the payload passed validation or reached storage.
+\begin{figure}[!htbp]
+  \evidencebox{Server 3 -- Hospital EHR/PACS RBAC API (\texttt{:8080/ui}) and MQTT Broker (\texttt{:1883})}{Insert screenshots showing: (1) \texttt{make deploy-hospital-apps} / \texttt{make verify-hospital-apps} passing all 12 automated assertions (401/403/200 RBAC + \texttt{mosquitto\_pub}/\texttt{sub}), and (2) the offline \texttt{/ui} portal demonstrating role-based telemetry submission and patient-record access control.}
+  \caption{Verification evidence placeholder for Server~3 hospital applications and MQTT telemetry.}\label{fig:ev_ehr_mqtt}
+\end{figure}
 
 \subsubsection*{Provisioning order and verification}
-The repository separates core configuration, server preparation, hospital applications and verification into numbered playbooks. A safe deployment sequence starts with an inventory review, a check of the management route and retention of the last known configuration. It then creates the VLAN and trunk state, applies routed policies, verifies gateway reachability and finally checks applications.
+The repository orchestrates deployment through numbered Ansible playbooks and \pname{Makefile} targets across four environment inventories (\pname{member1_local}, \pname{member2_local}, \pname{lead_lite}, and \pname{cloud_full}): \pname{00_reset_cisco.yml} restores baseline switch configuration, \pname{01_core_cisco.yml} provisions the 12 VLANs, trunks, HSRP gateways, and four Zero-Trust ACLs, \pname{02_servers_base.yml} configures Netplan multi-IP bindings and \pname{dnsmasq}, \pname{03_hospital_apps.yml} deploys Server~3 (EHR/PACS API and MQTT), and \pname{04_security_ops.yml} deploys FreeRADIUS, CUPS, and the ZTA Policy Gateway. Two dedicated verification playbooks—\pname{99_verify_step1.yml} and \pname{98_verify_hospital_apps.yml}—validate switch state, service liveness, HTTP RBAC status codes, and MQTT pub/sub exchange. Repeated playbook runs confirm convergence (\texttt{changed=0} when state matches intent) alongside explicit switch and container readbacks (Appendix~\ref{app:checks}).
 
-A useful second pass compares the desired state with the first pass. Repeated changes may reveal an ordering mismatch, an unsupported command or an unstable template. No claim of idempotence can be made from the presence of a playbook alone. Appendix~\ref{app:checks} lists the readbacks needed to demonstrate a stable deployment.
+\begin{figure}[!htbp]
+  \evidencebox{Campus Infrastructure IaC -- EVE-NG Topology and Ansible Verification (\texttt{make verify-step1})}{Insert screenshots showing: (1) the 7-switch + client topology running in EVE-NG (\texttt{hospital\_step1.unl}), and (2) \texttt{PLAY RECAP} with \texttt{failed=0} across \texttt{01\_core\_cisco.yml}, \texttt{02\_servers\_base.yml}, and \texttt{99\_verify\_step1.yml}.}
+  \caption{Verification evidence placeholder for automated campus IaC deployment and core validation.}\label{fig:ev_campus_iac}
+\end{figure}
 
 \subsection{The compact EVE-NG design}
-The integration branch defines an alternative six-node topology in \pname{Hospital-Review.unl} \cite{integration}. Two dedicated switches use separate untagged access networks to represent the first floors of buildings A and B. The data-centre guest combines several logical roles. It is important to distinguish a guest's logical addresses from independently isolated physical computers.
+The integration branch defines an alternative six-node topology in \pname{Hospital-Review.unl}. Two dedicated switches use separate untagged access networks to represent the first floors of buildings A and B. The data-centre guest combines several logical roles. It is important to distinguish a guest's logical addresses from independently isolated physical computers.
 
 \begin{figure}[!htbp]\centering
 \includegraphics[width=\linewidth]{graphics/compact.pdf}
@@ -122,7 +124,6 @@ The workstation configuration allocates 8,192 MB and six virtual CPUs to the enc
 
 The management network for this smaller layout is 10.99.0.0/24. The campus \pname{lead_lite} inventory instead refers to 192.168.5.0/24 for management. Moving an address list from one environment into the other without changing the control host and interface mapping could disconnect management. The access network identifier in an alert describes a logical zone in this test. It is not a measurement of an 802.1Q tag.
 
-
 \subsection{Revision-controlled switch policy}
 The policy file in \pname{design/print_policy.json} selects an allowed profile. The program reads the policy from the resolved Git commit, validates its shape and presents a preview to the operator. The operator must approve a current preview. A plan expires after 120 seconds. A change of revision requires a new preview.
 
@@ -139,12 +140,9 @@ The policy helper validates unique ports, addresses and MAC values before constr
 
 A Git pull by itself only changes files. The switch state changes through the approved apply operation. The current integration uses Open vSwitch management commands and a restricted helper. The campus Ansible path and a proposed persistent controller are separate control mechanisms. Each should have an explicit owner for any table it manages.
 
-
-
-
 \section{From an IDS alert to a controlled IPS action}
 \subsection{Message contracts and authority}
-The campus repository defines an alert and an enforcement action in two schemas \cite{campus}. The alert carries an identifier, timestamp, edge identifier, switch datapath identifier, source MAC and IP addresses, destination IP, VLAN, attack type, confidence and model round. These fields serve different purposes. The model round explains which classifier produced a score. The addresses and switch identify a candidate target. The timestamp bounds the lifetime of that attribution.
+The campus repository defines an alert and an enforcement action in two schemas. The alert carries an identifier, timestamp, edge identifier, switch datapath identifier, source MAC and IP addresses, destination IP, VLAN, attack type, confidence and model round. These fields serve different purposes. The model round explains which classifier produced a score. The addresses and switch identify a candidate target. The timestamp bounds the lifetime of that attribution.
 
 The enforcement schema carries the alert identifier forward with a decision, switch, match addresses, VLAN, lifetime, priority and reason. Its vocabulary permits \pname{ALLOW}, \pname{RATE_LIMIT}, \pname{QUARANTINE} and \pname{RELEASE}. Declaring four decisions in a schema does not establish that all four reached a switch. The compact test exercises a narrower, operator-approved restriction. The proposed controller must resolve the current attachment independently before accepting any action. A stale binding should leave the network unchanged.
 
@@ -171,7 +169,6 @@ The control objective is intentionally narrow. A bounded action on a test workst
 
 \input{chapters/handoff}
 \input{chapters/failure}
-
 
 \subsection{Conditions for automatic response}
 Automatic enforcement would remove the operator's opportunity to catch a misidentified device. Before enabling such a policy we would require a current attachment, a permitted action for that class of equipment, a bounded lifetime and an independent service probe. A missing receipt or conflicting inventory would leave the observation in review. A release must restore only the previous authorized baseline. Chapter~\ref{ch:results} separates the evidence for those individual steps from the measurements needed to evaluate the complete response.

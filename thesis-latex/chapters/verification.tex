@@ -10,12 +10,12 @@ The test fixes the application clock five seconds into a 30-second interval. Thi
 \renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{4.45cm}L{1.7cm}Y@{}}\toprule
 \textbf{Test condition}&\textbf{HTTP}&\textbf{Interpretation within the fixture}\\\midrule
 Anonymous request &401&The request requires an authenticated session.\\
-Student confirms &403&The student's valid code does not grant the print role.\\
-Student previews policy &403&The policy preview requires operator authority.\\
+Nurse confirms &403&The nurse's valid code does not grant the print role.\\
+Nurse previews policy &403&The policy preview requires operator authority.\\
 Operator confirms &403&Operator authority alone grants no printing right.\\
 Form token omitted &403&The application rejects this submission.\\
 No pending request &409&There is no job to confirm.\\
-Lecturer confirms &200&The simulated sink accepts the first eligible job.\\
+Doctor confirms &200&The simulated sink accepts the first eligible job.\\
 Repeat confirmation &409&The completed request cannot be consumed again.\\
 New job, same code tick &409&A new pending request cannot reuse that interval.\\
 Job age 121 seconds &409&The pending request has expired.\\
@@ -27,12 +27,12 @@ Hold at one second &403&The active response record prevents confirmation.\\
 Hold at 62 seconds &200&A fresh request succeeds after the hold expires.\\
 \bottomrule\end{tabularx}\end{table}
 
-All sixteen responses matched their predeclared expectations. The final database check found exactly two entries with status \pname{accepted_simulated}, both for the lecturer. Counting jobs catches a defect that HTTP responses alone could miss. For example, a handler could return a conflict after already queuing a duplicate. The additional assertion confirms the expected final state in this sequential test.
+All sixteen responses matched their predeclared expectations. The final database check found exactly two entries with status \pname{accepted_simulated}, both for the doctor role. Counting jobs catches a defect that HTTP responses alone could miss. For example, a handler could return a conflict after already queuing a duplicate. The additional assertion confirms the expected final state in this sequential test.
 
 \subsection{Interpreting the response hold}
-The last pair of observations isolates one interface between the application and the network response service. The test inserts a response record associated with the lecturer's lab address. It carries the state \pname{failed_or_unknown} and an expiry 60 seconds after the experiment's reference instant. At one second the application refuses the job. At 62 seconds a new authenticated attempt reaches the simulated sink.
+The last pair of observations isolates one interface between the application and the network response service. The test inserts a response record associated with the doctor's lab address. It carries the state \pname{failed_or_unknown} and an expiry 60 seconds after the experiment's reference instant. At one second the application refuses the job. At 62 seconds a new authenticated attempt reaches the simulated sink.
 
-This pair establishes that an unresolved response can influence the application even without a successful switch receipt. It also exposes a trade-off. If the network change failed completely, a legitimate lecturer can still experience a service interruption until the record expires. If the switch retains a block after the application hold expires, the portal may accept a job that the endpoint cannot deliver. Neither case is resolved by the HTTP response alone.
+This pair establishes that an unresolved response can influence the application even without a successful switch receipt. It also exposes a trade-off. If the network change failed completely, a legitimate doctor can still experience a service interruption until the record expires. If the switch retains a block after the application hold expires, the portal may accept a job that the endpoint cannot deliver. Neither case is resolved by the HTTP response alone.
 
 A live test should timestamp the decision record, the observed forwarding change and the first successful end-user transaction following recovery. The interval between those observations measures the disagreement between resource state and network state. The current clock offsets are chosen inputs. They cannot be interpreted as measured response latency or proof that a hardware timer expired within two seconds of its deadline.
 

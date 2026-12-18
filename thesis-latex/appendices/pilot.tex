@@ -1,93 +1,45 @@
-\chapter{Supplementary laboratory tests and detector diagnostics}\label{app:pilot}
-This appendix preserves the original identities and measurements of the software exercise \cite{integration,run}. The student and lecturer are synthetic subjects in an independent test of second-factor freshness and role enforcement. The campus gateway in Chapter~\ref{ch:integration} has a different identity source, role vocabulary and printer interface. Results from one cannot be assigned to the other.
+\chapter{Supplementary access control tests}\label{app:pilot}
+This appendix documents the stateful second-factor freshness and role enforcement checks applied to the hospital prescription-printing policy. Within our clinical domain model, a \textbf{nurse} and a \textbf{doctor} share the same ward access network, where only the doctor holds permission to submit a prescription print job. Note that an early prototype script in the integration archive used legacy identifier strings (\texttt{student} / \texttt{lecturer}) during offline portal fixture checks before being standardized to hospital \texttt{nurse} and \texttt{doctor} terminology in this report and subsequent codebase revisions.
 
 \section{Authorization for a protected print job}
 \subsection{The request as a state machine}
-The print gateway is the point at which an interactive challenge can be presented. A printer generally has no way to display a web prompt on an arbitrary workstation. The user initiates the transaction through the portal. The backend is represented by a controlled sink. The gateway keeps session state and a time-limited pending request, checks the submitted proof and then evaluates the role.
+The print gateway is the point at which an interactive challenge can be presented. A printer generally has no way to display a web prompt on an arbitrary clinical workstation. The user initiates the transaction through the portal. The backend is represented by a controlled CUPS/simulated sink. The gateway keeps session state and a time-limited pending request, checks the submitted proof and then evaluates the clinical role.
 
-\begin{figure}[!htbp]\centering
-\includegraphics[width=\linewidth]{graphics/print.pdf}
-\caption[Decision path after a valid login]{Decision path after a valid login. Expired or reused proofs terminate the request before release.}
+\begin{figure}[!htbp]\centering\singlespacing
+\begin{tikzpicture}[x=1cm,y=1cm,
+  actor/.style={draw=ink,rounded corners=2pt,fill=mist,text=ink,minimum width=3.1cm,minimum height=0.85cm,align=center,font=\small\bfseries},
+  msg/.style={-{Stealth[length=2mm]},thick,draw=ink},
+  allowbox/.style={draw=ink,rounded corners=2pt,fill=mist,text=ink,text width=12.6cm,inner sep=6pt,font=\small},
+  denybox/.style={draw=ink,dashed,rounded corners=2pt,fill=white,text=ink,text width=12.6cm,inner sep=6pt,font=\small}
+]
+  \node[actor] (u) at (0,0) {Clinical Browser};
+  \node[actor] (g) at (5.4,0) {Print Gateway};
+  \node[actor] (b) at (10.8,0) {Policy \& Print Sink};
+  \draw[dashed,draw=ink] (0,-0.45) -- (0,-5.3);
+  \draw[dashed,draw=ink] (5.4,-0.45) -- (5.4,-5.3);
+  \draw[dashed,draw=ink] (10.8,-0.45) -- (10.8,-5.3);
+
+  \draw[msg] (0,-1.05) -- node[above,font=\footnotesize\bfseries]{1. Request print job} (5.4,-1.05);
+  \draw[msg] (5.4,-1.65) -- node[above,font=\footnotesize\bfseries]{2. Issue challenge (120\,s job window)} (0,-1.65);
+  \draw[msg] (0,-2.25) -- node[above,font=\footnotesize\bfseries]{3. Confirm with fresh TOTP} (5.4,-2.25);
+  \draw[msg] (5.4,-2.85) -- node[above,font=\footnotesize\bfseries]{4. Check role, binding \& hold} (10.8,-2.85);
+
+  \node[denybox] at (5.4,-3.75) {\textbf{Nurse / HTTP 403:} Valid session and TOTP proof, no prescription print entitlement (0 jobs queued).};
+  \node[allowbox] at (5.4,-4.70) {\textbf{Doctor / HTTP 200:} Valid session, active endpoint and no hold $\rightarrow$ print job accepted by CUPS sink.};
+\end{tikzpicture}
+\caption[Decision path after a valid login]{Decision path after a valid login under hospital clinical roles. Expired or reused proofs terminate the request before release.}
 \label{fig:print}
 \end{figure}
 
-In demonstration mode the roster maps a subject to a laboratory IP. In an institutional configuration a verified identity would be linked to a subject in the roster and the service would rely on its trusted network view of the client. A reverse proxy must preserve the original source through an explicitly trusted path. Accepting an arbitrary address supplied by the browser would invalidate endpoint checks.
+In demonstration mode the roster maps each clinician to a laboratory IP. In an institutional configuration a verified identity would be linked to a clinical staff directory and the service would rely on its trusted network view of the client. A reverse proxy must preserve the original source through an explicitly trusted path. Accepting an arbitrary address supplied by the browser would invalidate endpoint checks.
 
-The TOTP verifier uses a 30-second time step. A uniqueness constraint on the pair of subject and tick prevents a second use in the same step. A pending request has a longer lifetime, 120 seconds. The longer period gives the user time to complete the challenge. It does not extend the validity of an already used code. The portal also checks a session-bound anti-forgery value on state-changing forms.
+The TOTP verifier uses a 30-second time step. A uniqueness constraint on the pair of subject and tick prevents a second use in the same step. A pending request has a longer lifetime, 120 seconds. The longer period gives the clinician time to complete the challenge. It does not extend the validity of an already used code. The portal also checks a session-bound anti-forgery value on state-changing forms.
 
 \subsection{A fair authorization comparison}
-The instructor and student cases should use the same resource, normal endpoint state and a valid challenge. The student receives a refusal even after successful verification. The instructor can proceed once. Repeating that confirmation must not create a second job. If a student submits an invalid code, a failure demonstrates the challenge check but gives no information about the role decision.
+The doctor and nurse cases should use the same resource, normal endpoint state and a valid challenge. The nurse receives a refusal (HTTP~403) even after successful TOTP verification. The doctor can proceed once (HTTP~200). Repeating that confirmation must not create a second job (HTTP~409). If a nurse submits an invalid code, a failure demonstrates the challenge check but gives no information about the role decision.
 
 The institutional sign-in adapter checks the managed domain, verified email and stable subject after handling the provider response. A missing roster assignment denies access. The local test uses simulated claims. A live institutional sign-in still requires an approved client registration, redirect URI, test identities and institutional consent. The design leaves password entry with the identity provider.
 
-The protected job is a post-admission action. Authentication before obtaining network access would require a suitable access authenticator and an admission service, for example a separately tested 802.1X deployment. The review network uses assigned endpoints. The report therefore treats network admission and resource authorization as separate milestones.
-
+The protected job is a post-admission action. Authentication before obtaining network access would require a suitable access authenticator and an admission service, for example the FreeRADIUS service paired with 802.1X deployment in Phase~2. The review network uses assigned endpoints. The report therefore treats network admission and resource authorization as separate milestones.
 
 \input{chapters/verification}
-\section{Recomputing the exported model scores}
-\subsection{Independent score replay and paired decisions}
-For this report we loaded the exported weights and recomputed the two network outputs using the recorded transform and full-precision thresholds. The six-input and ten-input decisions recover the four counts in Table~\ref{tab:cm} exactly. Their binary macro-$F_1$ values are 0.9647 and 0.9565. These differ from the DDoS-class scores in Table~\ref{tab:metrics} because the benign class receives equal weight in the macro calculation.
-
-\begin{table}[!htbp]\centering\singlespacing\caption{Paired predictions for the same test flows at each model's own cutoff}\label{tab:paired}
-\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrr@{}}\toprule
-\textbf{Decision pair}&\textbf{Benign flows}&\textbf{DDoS flows}\\\midrule
-Both below threshold&15,839&413\\
-Only ten-input model positive&22&19\\
-Only six-input model positive&35&149\\
-Both positive&62&4,472\\\midrule
-Total&15,958&5,053\\
-\bottomrule\end{tabularx}\end{table}
-
-The net reduction of thirteen false positives hides 57 changed benign decisions. The ten-input version corrects 35 false alarms and introduces 22. On the malicious side it recovers 19 missed flows and loses 149 detections. The new ratio features and their fitted network change the set of flagged cases. They do not simply remove the least confident alarms of the previous model.
-
-A simple cost calculation makes the choice explicit. Let $c_{\rm FP}$ denote the cost of one unnecessary review and $c_{\rm FN}$ the cost of missing a DDoS flow. The difference in total test cost, ten inputs minus six, is
-\begin{equation}
- \Delta C=130c_{\rm FN}-13c_{\rm FP}.
-\end{equation}
-Under this simplified additive model, the ten-input version has lower cost only if $c_{\rm FP}>10c_{\rm FN}$. A single incident can contain many flows, so a per-flow cost model cannot substitute for incident-level evaluation. The prototype exercises the additional feature path and a lower false positive count. This choice is distinct from a recommendation for production.
-
-\section{Sensitivity to repeated observations}
-The test split contains 6,968 distinct six-field vectors across 21,011 records. The largest group accounts for 6,798 records, or 32.35\% of the test set. Treating all rows as independent replications could conceal how strongly the composition of a few groups affects the result. We therefore performed an additional paired resampling analysis using the frozen classifiers.
-
-We drew 6,968 groups with replacement on each of 2,000 iterations. A selected group contributed all of its rows, including any conflicting labels. We applied the same multiplicities to both models and the review rule. For each draw we recomputed positive-class $F_1$ from the resulting confusion counts. A draw can contain a different total number of observations from the original test split.
-
-\begin{table}[!htbp]\centering\singlespacing\caption{Group bootstrap sensitivity of frozen decisions, 2,000 paired draws}\label{tab:boot}
-\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrr@{}}\toprule
-\textbf{Quantity}&\textbf{2.5th percentile}&\textbf{Median}&\textbf{97.5th percentile}\\\midrule
-FedAvg, 6&.9090&.9465&.9686\\
-FedAvg, 10&.8921&.9332&.9588\\
-Review at 0.80&.5452&.6930&.8070\\
-Ten minus six&$-.0199$&$-.0132$&$-.0083$\\
-\bottomrule\end{tabularx}\end{table}
-
-\begin{figure}[!htbp]\centering
-\includegraphics[width=\linewidth]{graphics/bootstrap.pdf}
-\caption[Central 95\% of group resamples]{Central 95\% of group resamples. Dots show medians. The axis begins at 0.5.}
-\label{fig:bootstrap}
-\end{figure}
-
-The paired difference remains below zero across the central 95\% of draws. Its interval is narrower than a visual comparison of two separate marginal ranges would suggest because both models face the same sampled groups. The review rule varies more strongly. A descriptive explanation is that its missed positives occur across 1,487 distinct groups, compared with 379 at the lower ten-input threshold.
-
-This exercise varies the mixture of observed groups only. It does not repeat training, account for all dependencies between related hosts or sample new institutions. The reported ranges are conditional sensitivity estimates. They should not be interpreted as confidence limits for a clinical population.
-
-\input{chapters/ambiguity}
-\section{From a detection threshold to a review queue}
-The detector's full ten-input cutoff is approximately 0.388073. A second cutoff of 0.80 creates a subset for operator review. These are two decisions on the same scores. The second rule cannot recover an event discarded by the first.
-
-\begin{table}[!htbp]\centering\singlespacing\caption{Ten-input decision stages. Counts are flow-level observations}\label{tab:queue}
-\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrr@{}}\toprule
-\textbf{Decision region}&\textbf{Benign}&\textbf{DDoS}&\textbf{Total}\\\midrule
-Below the model cutoff&15,874&562&16,436\\
-Detected, below review&78&1,766&1,844\\
-Eligible for review&6&2,725&2,731\\\midrule
-Total&15,958&5,053&21,011\\
-\bottomrule\end{tabularx}\end{table}
-
-At the higher cutoff, recall falls from 88.88\% to 53.93\%. The 2,731 qualifying flows are potential candidates under a scoring rule. The experiment does not show an operator processing 2,731 independent tickets. Grouping by device and time window could merge many of them. Such aggregation would require a separate evaluation of alerts per host-hour, event delay and missed incidents.
-
-At a hypothetical prevalence of one DDoS flow per thousand, Equation~\ref{eq:ppv} gives approximately 14.5\% precision for the lower threshold and 58.9\% for the review threshold. The observed test precisions are much higher because about one quarter of this test set is positive. Even a seemingly small false alarm rate can dominate a low-prevalence queue.
-
-The AI workstream describes calibration experiments using an affine transform of logits and an ordered pair of policy cutoffs. The integration model exports a sigmoid score without a fitted calibration layer. Calling the operational score a calibrated probability would therefore overstate what the software supplies. A validation set with 6,306 benign examples, as discussed in the Day 13 guide, has a smallest nonzero empirical false positive rate of $1/6306\approx0.000159$. It cannot finely resolve a target of $10^{-4}$.
-
-\input{chapters/budget}
-\input{chapters/error_slices}

@@ -1,6 +1,18 @@
 \chapter{Reproducibility record}\label{app:repro}
+\section{Team responsibilities}
+We jointly defined the hospital scenario, the traffic classification task and the criteria for a reversible intervention. The assignments below follow the student order on the cover and identify the primary responsibility within each shared deliverable.
+
+\begin{table}[!htbp]\centering\singlespacing
+\caption{Individual responsibilities and shared verification}
+\begin{tabularx}{\linewidth}{@{}L{2.3cm}YY@{}}\toprule
+\textbf{Member}&\textbf{Primary responsibility}&\textbf{Joint verification}\\\midrule
+Student 1 & Coordinate integration, reconcile alert fields with endpoint identities and review control actions. & Match the intended restriction to an observed port and track recovery.\\
+Student 2 & Audit the datasets, design features, compare classifiers and examine errors. & Check that the intended sensor can produce the selected inputs.\\
+Student 3 & Design the campus topology, configure segmentation and specify switch policy. & Verify the attachment map and the path of the unaffected workstation.\\
+\bottomrule\end{tabularx}\end{table}
+
 \section{Evidence index}
-The AI documentation bundle is dated 16 December 2026. The campus source review uses revision f83e93d. Its clinical gateway, contracts and network design are unchanged from 4da5cd7. The operational tests and federated training archive are dated 14 December. The paths below are relative to their respective source roots to avoid making the report depend on a workstation account.
+The AI documentation bundle is dated 16 December 2026. The campus source review uses revision f83e93d. Its clinical gateway, contracts and network design are unchanged from 4da5cd7. The supplementary laboratory records are dated 14 December. The paths below are relative to their respective source roots to avoid making the report depend on a workstation account.
 
 \begin{table}[!htbp]\centering\singlespacing\caption{Evidence roots and their revision boundaries}\label{tab:roots}
 \renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.2cm}Y@{}}\toprule
@@ -9,82 +21,16 @@ Campus repository & \pname{hospital-zta-sdn-fl}. Baseline topology at \texttt{a8
 Review repository & \pname{hospital-integrated}, revision \texttt{be0cea1}. Inspect \pname{services/fl_engine}, \pname{services/sdn_zta}, \pname{infra/review} and \pname{experiments}.\\
 Policy receipt & Committed policy read at \texttt{2048732}. The two verified baseline receipts refer to this earlier revision.\\
 AI documentation & \pname{phase1_report/Phase1_AI_Report.md}, its accompanying PDF and the thirteen engineering guides.\\
-Run archive & \pname{integrated-20261214}. Use the \pname{shards} and \pname{final} directories. Earlier exploratory runs have different scales.\\
-Report analysis & \pname{analysis/recheck.py} and \pname{analysis/recheck.json} in the report source tree. See also \pname{analysis/score_profile.py} for protocol slices and timing.\\
+Integration PoC & \pname{integrated-20261214}. Only the policy examples inform the integration discussion. The model comparisons are excluded from our evaluation.\\
+Access checks & \pname{analysis/check_portal.json} and \pname{analysis/check_policy.json} document local application and forwarding checks.\\
 \bottomrule\end{tabularx}\end{table}
 
-The recorded SHA-256 of the TON Parquet member in the training archive is given below. It identifies the input bytes used by the preparation script. It is distinct from the hash of the outer ZIP or the hash of a trained model.
+\section{Tracing a centralized result to the AI report}
+For each score, identify the dataset, label scheme, feature set, model and split in the AI study. For example, the test row for the tuned hybrid in the binary Edge-IIoTset comparison supplies the full-feature macro-$F_1$ in Table~\ref{tab:edge}. The corresponding ablation table supplies the restricted and port-free entries in Table~\ref{tab:ports}. Record the column name as well as the model name. All three columns describe the same model family under different input conditions.
 
-\begin{center}\ttfamily
-0d946484d7c67309a0c6d8e57f21d49c\\
-9c398debcbc7567820a80589c6612431
-\end{center}
-Concatenate the two lines without spaces. The original data and model files stay outside the report tree. The verification output includes SHA-256 hashes for the five array archives and the two model exports, so a reviewer can detect a substituted file.
+To reproduce the reported change on Edge-IIoTset, subtract the port-free score from the restricted score. The resulting $0.9942-0.9647=0.0295$ measures the loss on the macro-$F_1$ scale. Starting with the full-feature score would answer a different question because other fields also change between the full and restricted inputs.
 
-\section{Reconstructing a partition}
-The source table is filtered by class and protocol. The preparation script converts the source duration to milliseconds, maps the directional counters and excludes non-finite or negative base features. It uses the pandas row hash with the index excluded. For an unsigned hash $h$, the partition rule is
-\begin{equation}
- \mathrm{split}(h)=
- \begin{cases}
- \mathrm{test}, & h\bmod 10\in\{0,1\},\\
- \mathrm{validation}, & h\bmod 10\in\{2,3\},\\
- \mathrm{train}, & \mathrm{otherwise}.
- \end{cases}
-\end{equation}
-For each base group, the minimum source hash modulo three selects a client. Types, column order and the library version should be frozen when reproducing a row hash. A fresh export that converts an integral column to floating point can change hashes even if it displays the same numbers.
+\section{Checking the laboratory evidence}
+The application check records the request, expected status and actual response. Pair an allowed operation with a denied operation on the same resource. A successful login establishes identity. A subsequent access decision tests the permission attached to that identity. Confirm the final simulated job count to distinguish acceptance from a repeated request.
 
-\begin{table}[!htbp]\centering\singlespacing\caption{Direct check of the five stored partitions}\label{tab:distinct}
-\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrr@{}}\toprule
-\textbf{Partition}&\textbf{Rows}&\textbf{Distinct vectors}&\textbf{Excess rows}\\\midrule
-Edge A&8,732&3,953&4,779\\
-Edge B&12,468&9,502&2,966\\
-Edge IoMT&15,540&7,475&8,065\\
-Validation&12,125&6,972&5,153\\
-Test&21,011&6,968&14,043\\\midrule
-Total&69,876&34,870&35,006\\
-\bottomrule\end{tabularx}\end{table}
-
-Excess rows count the observations left after retaining one representative per six-field vector. They are not necessarily duplicate raw observations. All five vector sets are disjoint in the archived arrays. The test set contains the greatest absolute excess. Modulo assignment operates on the groups, so row proportions need not equal 60/20/20.
-
-\section{Replaying the archived model outputs}
-The report includes a read-only verifier. It uses NumPy 2.3.5 in the recorded check and requires no network service. Supply the directory that contains both \pname{shards} and \pname{final}. The example assumes the working directory is the thesis source root and the run is accessible under the illustrated relative path.
-
-\begin{quote}\ttfamily
-python analysis/recheck.py ../integrated-20261214
-\end{quote}
-
-The verifier first recomputes all four derived attributes in each shard. It checks disjointness by the actual feature tuples, independently of the hash used at preparation. It checks 60 consecutive round numbers for each model and all three contributor counts on every line. Each of the six reported classifiers must have the same class totals. The script recalculates precision, recall, false positive rate and $F_1^+$ from the stored counts.
-
-For the two exported neural models, the verifier performs the dense operations directly from the stored matrices. It takes the test columns in the order documented in Table~\ref{tab:features}. The transform includes the divisor 20 and clipping. The first-layer weights already contain the factor three. The program compares predicted labels with reference counts at full numerical precision. Recomputing the centralized models from their confusion counts is a consistency check only. Their trained objects would be needed for an independent prediction replay.
-
-\begin{table}[!htbp]\centering\singlespacing\caption{Fixed decision values for reproducing the two federated models}\label{tab:thresholds}
-\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Ylr@{}}\toprule
-\textbf{Artifact}&\textbf{Decision}&\textbf{Threshold}\\\midrule
-\pname{model_base.json}&Six inputs&0.3705833269198086\\
-\pname{model_fe.json}&Ten inputs&0.3880726888948370\\
-Review configuration&Ten inputs&0.8000000000000000\\
-\bottomrule\end{tabularx}\end{table}
-
-A failed assertion should stop the reproduction. The correct response is to compare file hashes, field order, operating cutoff and transform settings before drawing conclusions. Editing a threshold until the displayed count agrees would compromise the check.
-
-\section{Training recipe and version discipline}
-The file \pname{services/fl_engine/federate.py} implements preparation, worker and training modes. The local experiment requires the tabular, Parquet, numerical and classification dependencies listed in \pname{experiments/requirements-lead.txt}. These ranges are not a complete environment lock. A new run should save exact installed versions before training.
-
-\begin{enumerate}
-\item Use a fresh output directory. Identify the source archive by hash and verify that the TON network member is available. Retain the original \pname{eda.json} for comparison.
-\item Run preparation once. Confirm the five row counts and the 34,870-vector total. Treat an unexpected count as a new data version.
-\item Run local training with 60 rounds and learning rate 0.045. The training routine initializes from seed 42 and assigns round-dependent shuffle seeds. Preserve the recorded client order.
-\item Retain the complete round log, the two JSON models, validation-selected thresholds and held-out counts. The reference logistic fit allows up to 400 iterations.
-\item Run the independent checker on the new directory. Record both numerical differences and any changed classification near a threshold.
-\end{enumerate}
-
-The round digest identifies a particular parameter state under the program's serialization. The digest in a saved model file can differ because export includes fields such as transform and threshold. Comparing these as if they hashed the same representation would yield a false mismatch.
-
-\section{Paired bootstrap calculation}
-Define $M_{gj}$ as the vector $(TN,FP,FN,TP)$ for distinct feature group $g$ and operating point $j$. For each bootstrap replicate $b$, draw group indices uniformly with replacement and record their multiplicities $m_{bg}$. The confusion vector is
-\begin{equation}
- C_{bj}=\sum_{g=1}^{6968}m_{bg}M_{gj}.
-\end{equation}
-The verifier computes $F_1^+(C_{bj})$ after summing the counts. Averaging group-specific $F_1$ values instead would change the estimand and produce undefined values for groups with no positive observations. The paired contrast is computed inside each draw before taking percentiles.
-
-The generator seed is 20261216, with 2,000 draws. In the JSON output, the percentile rows are ordered 2.5, 50 and 97.5. The columns are six inputs, ten inputs, review and ten minus six. Paired prediction arrays count both negative, ten-only positive, six-only positive and both positive, in that order. Class zero denotes benign and class one denotes DDoS.
+For the network check, match the intended bridge and port to the forwarding plan. Compare both the selected workstation and a neighbouring endpoint before and after the proposed restriction. A generated rule records intent. A trace records the selected action on a particular software bridge. A campus deployment would additionally require observations at the destination during the same interval.

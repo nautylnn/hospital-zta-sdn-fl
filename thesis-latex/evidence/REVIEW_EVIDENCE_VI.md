@@ -3,11 +3,11 @@
 | Nhận định | Nguồn đối chiếu | Giới hạn |
 |---|---|---|
 | Dữ liệu và huấn luyện ở Chương 3, Bảng 5.2–5.4 | `docs-20261216T152427Z-1-001/docs/phase1_report/Phase1_AI_Report.md` và Phụ lục A | Đối chiếu cách chia, đơn vị quan sát, số lớp và cột đầu vào trước khi so sánh các bộ dữ liệu |
-| Thử nghiệm TON theo nhóm ở Bảng 5.5–5.6 | `integrated-20261214`, [đối chiếu dự đoán](../analysis/recheck.json), [mẫu khó phân biệt](../analysis/ambiguity.json) | Ba tiến trình cục bộ. Số liệu đánh giá lại dự đoán không chứng minh đã huấn luyện lại |
+| PoC ngoài phạm vi đánh giá | Kho lưu integrated-20261214 | Không dùng điểm tập trung hoặc liên kết của PoC làm kết quả Giai đoạn 1 |
 | Quyền xem và in ở Bảng 4.4 | `hospital-zta-sdn-fl/services/security_ops/zta_gateway` tại `f83e93d` | Phiên hợp lệ của bác sĩ và điều dưỡng có thể đọc dữ liệu mẫu. Chỉ bác sĩ có quyền in. Yêu cầu HTTP tới CUPS chưa xác nhận máy đã in |
-| Danh tính sinh viên và giảng viên tại Phụ lục E | [kết quả kiểm thử ứng dụng](../analysis/check_portal.json) trên mã tích hợp `be0cea1` | Tài khoản mô phỏng và hàng đợi thử nghiệm. Không chuyển số liệu này thành kết quả thực tế của vai trò bệnh viện |
-| Kế hoạch luật ở Bảng 5.8 | [kiểm thử kế hoạch](../analysis/check_policy.json), [bản ghi thiết kế](design-check.txt) | Kế hoạch sinh ngoại tuyến và thao tác có người duyệt là hai loại bằng chứng riêng. Chưa có bản ghi tự động cô lập trên toàn hệ thống |
-| Chi phí ở Bảng 5.9–5.10 | [hồ sơ đo](../analysis/score_profile.json) và kích thước mô hình | Lượng tham số là ước tính. Thời gian chấm một bản ghi chỉ là một phần của thời gian phản ứng |
+| Danh tính lâm sàng (Bác sĩ/Điều dưỡng) tại Phụ lục E | [kết quả kiểm thử ứng dụng](../analysis/check_portal.json) trên mã tích hợp `be0cea1` | Tài khoản mô phỏng và hàng đợi thử nghiệm (code gốc dùng fixture `student`/`lecturer`, đã chuẩn hóa thành Nurse/Doctor trong báo cáo). Không chuyển số liệu này thành kết quả thực tế của vai trò bệnh viện |
+| Kế hoạch luật ở Bảng 5.6 | [kiểm thử kế hoạch](../analysis/check_policy.json), [bản ghi thiết kế](design-check.txt) | Kế hoạch sinh ngoại tuyến và thao tác có người duyệt là hai loại bằng chứng riêng. Chưa có bản ghi tự động cô lập trên toàn hệ thống |
+| Ước tính ở Bảng 5.7 | Số tham số trong báo cáo AI | Dung lượng FP32 ước tính cho một lượt gửi và nhận. Chưa đo lưu lượng FL thực tế |
 
 ## Gói bằng chứng cần bổ sung khi có môi trường chạy
 

@@ -21,11 +21,11 @@ For the primary quantitative study, the positive class is restricted to records 
 A model that recognizes a labeled flow has not reconstructed the event that produced it. Multiple flows may correspond to one incident. Conversely, an unusual event may contain many flows that each appear ordinary. An event-level experiment would need a service identifier, an observation window and an independently established incident timeline. The current record-level scores should be interpreted within that boundary.
 
 \subsubsection*{Ransomware and service continuity}
-Ransomware can make information inaccessible or accompany a demand related to disclosure. The NIST ransomware profile covers prevention, detection, response and recovery as separate organizational capabilities \cite{ransom}. In a hospital case study, a useful question is whether the system can distinguish approved changes to a shared store from activity that merits an endpoint investigation.
+Ransomware can deny access to files by encrypting them. Scaife et al. studied detection based on changes to user data \cite{ransom}. This is a different observation point from a network sensor. In a hospital, traffic to a shared store can trigger an investigation, but confirming that a file was encrypted requires evidence from the endpoint or storage service.
 
 A flow meter may observe the duration and volume of a connection to a file service. It cannot establish whether a specific file was modified appropriately, whether a process was authorized to perform the change or whether a usable backup exists. A scheduled archive operation can generate substantial traffic. An incident confined to local storage can generate relatively little. A policy based solely on the traffic volume would struggle with both examples.
 
-A separate evaluation would require sanitized endpoint activity, file service audit events, approved maintenance intervals and recovery records. The network policy can reduce unnecessary access between zones and restrict use of a shared service. Evidence for the effectiveness of those restrictions would come from an access test. Detection of file damage would need independently labeled events. The current report makes no ransomware classification claim.
+A separate evaluation would require sanitized endpoint activity, file service audit events, approved maintenance intervals and recovery records. The network policy can reduce unnecessary access between zones and restrict use of a shared service. Evidence for the effectiveness of those restrictions would come from an access test. Detection of file damage would need independently labeled events. This report makes no ransomware classification claim.
 
 \subsubsection*{Botnets and device compromise}
 A botnet describes coordinated control of a population of compromised hosts. The Mirai study illustrates how a population of IoT devices can participate in disruptive events \cite{mirai}. A botnet and a DDoS event therefore describe different properties of an incident. The former concerns the state and coordination of devices. The latter concerns an effect on a service.
@@ -35,7 +35,7 @@ For an edge observer, a useful reference is the expected communication pattern o
 The unit of evaluation also changes. If one device produces hundreds of labeled connections, a record-level score can exaggerate how many independently compromised devices were recognized. A device-level study should group observations by host and time interval, keep entire host histories out of training where feasible and report time to the first credible indication. Partitioning identical feature tuples alone cannot supply that guarantee.
 
 \begin{table}[!htbp]\centering\singlespacing
-\caption{What a Phase 1 traffic experiment can establish for each threat family}
+\caption{What a traffic experiment can establish for each threat family}
 \renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}L{2.8cm}YY@{}}\toprule
 \textbf{Threat}&\textbf{Relevant evidence}&\textbf{Current assessment}\\\midrule
 DDoS & Labeled traffic, response asymmetry and service demand. & Quantitative record classification. Service disruption and event coverage require new measurements.\\
@@ -50,7 +50,7 @@ A meaningful comparison requires the same definition of a positive prediction fo
 An observation can be unseen during training while belonging to a familiar event, service or capture environment. Holding out random records tests one form of generalization. Holding out all examples from one device, event period or previously unused corpus tests a stronger condition. A claim about a zero-day event requires an explicit definition of which behaviour was unavailable during development and independent evidence of the event. High accuracy on the current split cannot establish that property.
 
 \subsubsection*{Choosing a model under a time constraint}
-The proposal raises the cost of decision delay \cite{brief}. A model family should be compared on its detection quality, feature availability and elapsed time to a usable decision. We retain tree models as centralized references and compare dense, convolutional and recurrent neural candidates. A neural model offers a common parameter structure for the proposed federated design. Its cost still depends on input width, processing requirements and where a flow is closed.
+The observation window contributes to decision delay. A model family should be compared on its detection quality, feature availability and elapsed time to a usable decision. We retain tree models as centralized references and compare dense, convolutional and recurrent neural candidates. A neural model offers a common parameter structure for the proposed federated design. Its cost still depends on input width, processing requirements and where a flow is closed.
 
 A useful future comparison would replay the same authorized trace through two observation policies. The first would wait for completed flows. The second would emit a fixed early prefix. Each model should be fitted using its own observation policy and evaluated against the same event timeline. Report the fraction of events recognized before a service deadline and the benign requests interrupted. This design separates an improvement in inference speed from an improvement in useful warning time.
 

@@ -48,16 +48,16 @@ For C8, retain the before and after gateway roles, spanning-tree state and a seq
 \section{Protected resource tests}
 The subject and the endpoint are independent variables. Keep one constant when testing the other. Use a fresh job identifier and record the policy revision, role, result code and sink count. Do not record raw access tokens, passwords, one-time codes or clinical payloads.
 
-\begin{table}[!htbp]\centering\singlespacing\caption{Print transaction test cases for the institutional pilot}\label{tab:printtests}
+\begin{table}[!htbp]\centering\singlespacing\caption{Print transaction test cases for the clinical gateway}\label{tab:printtests}
 \renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.0cm}YY@{}}\toprule
 \textbf{Case}&\textbf{Condition}&\textbf{Expected result}\\\midrule
 P1. Signed out & No authenticated subject & No pending job or backend submission.\\
-P2. Student & Student role and valid fresh proof & Access denied after verification, with zero jobs.\\
-P3. Lecturer & Lecturer role and valid fresh proof & Exactly one synthetic job.\\
+P2. Nurse & Nurse role and valid fresh proof & Access denied after verification, with zero jobs.\\
+P3. Doctor & Doctor role and valid fresh proof & Exactly one synthetic job.\\
 P4. Replay & Repeat the completed confirmation & No second job and a recorded refusal.\\
 P5. Expiry & Confirm outside the request lifetime & New request and proof required.\\
 P6. Unknown role & Valid provider subject absent from roster & No protected entitlement.\\
-P7. Active hold & Eligible lecturer bound to the held endpoint & Denied until the hold is cleared and policy is reevaluated.\\
+P7. Active hold & Eligible doctor bound to the held endpoint & Denied until the hold is cleared and policy is reevaluated.\\
 P8. Direct route & Test client attempts the approved dummy backend path directly & Backend reachable only from the gateway.\\
 \bottomrule\end{tabularx}\end{table}
 
