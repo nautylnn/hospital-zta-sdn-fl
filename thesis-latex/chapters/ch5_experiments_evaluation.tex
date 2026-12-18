@@ -169,14 +169,14 @@ The policy receipt in the archived test identifies revision \texttt{2048732}. Th
 A participating client needs sufficient local information to construct the common feature vector and assign records to an eligible training set. The coordinator needs the compatible update, version and aggregation weight. The network policy gateway separately needs evidence binding a current observation to an authorized source and device. A local process simulation checks the arithmetic of this division. Its shared machine cannot establish administrative isolation or the cost of a network exchange.
 
 \begin{table}[!htbp]\centering\singlespacing
-\caption[Progress against the six Phase 1 tasks]{Progress against the six Phase 1 tasks in the proposal \cite{brief}. Numbers follow the proposal's task identifiers.}
+\caption[Progress against the six Phase 1 tasks]{Progress against the six Phase 1 tasks in the proposal \cite{brief}. Identifiers follow the proposal. Task 3 reflects the platform decision in Section~\ref{sec:choice}.}
 \begin{tabularx}{\linewidth}{@{}L{3.55cm}YY@{}}\toprule
 \textbf{Task}&\textbf{Evidence in this report}&\textbf{Boundary or next check}\\\midrule
 1. ZTA and SDN & Decision roles, forwarding invariants and update consistency in Chapter 2. & Theory and design review.\\
 2. IoT threats & Chapter 3 compares DDoS, ransomware and botnets. & DDoS alone has quantitative labels in the main evaluation.\\
-3. Network emulation & Campus specification, EVE-NG definitions and OVS exercises. & Mininet with ONOS or Ryu remains unverified.\\
+3. Network emulation & Two EVE-NG lab definitions capture the campus and the six-node access network. & The topology files establish the design. Verify the running links and port mappings in EVE-NG.\\
 4. Federated design & Client contract and aggregation method in Chapter 4. & Select a common neural checkpoint and independent workers in Phase 2.\\
-5. Network controls & Access checks, software switch isolation and application holds. & Demonstrate continuous controller-side reassessment and revocation.\\
+5. Network controls & Access checks, software switch isolation and application holds. & Verify revocation across the gateway and OVS in the running lab.\\
 6. Central baseline & Per-source deep models and grouped TON accuracy in Chapter 5. & Reproduce on fresh data with a matched live extractor.\\
 \bottomrule\end{tabularx}\end{table}
 
@@ -193,11 +193,11 @@ A participating client needs sufficient local information to construct the commo
 \section{Conclusion and transition to Phase 2}
 \point{What the baseline establishes.} A centralized model reaches 97.87\% accuracy on the grouped TON test set. For an analyst, the practical distinction is between the 127 benign records that would require unnecessary investigation and the 321 malicious observations that would escape this detector. The cost of these errors depends on the service. A false alarm that initiates an investigation has a different consequence from a false alarm that interrupts a clinical workstation.
 
-\point{What the access experiment establishes.} A verified user can still lack permission to submit a job. A successful controller experiment should extend that principle across time. After a valid grant is withdrawn, the group should show the old request failing, its corresponding switch rule changing and an unaffected peer succeeding. The three records need the same clock and a common test identifier.
+\point{What the access experiment establishes.} A verified user can still lack permission to submit a job. The EVE-NG test should also check whether a grant remains effective after its withdrawal. After a valid grant is withdrawn, the group should show the old request failing, its corresponding switch rule changing and an unaffected peer succeeding. The three records need the same clock and a common test identifier.
 
 \point{What remains to be demonstrated.}
-The local software switch preserved the tested gateway path while suppressing a peer path. To establish continuous authorization, a Mininet trial must also measure how long an existing permission survives a change in state. Table~\ref{tab:controllerplan} defines the observations needed to distinguish a selective withdrawal from a service outage.
+The local software switch preserved the tested gateway path while suppressing a peer path. To establish continuous authorization, a timed trial in the compact EVE-NG lab must also measure how long an existing permission survives a change in state. Table~\ref{tab:controllerplan} defines the observations needed to distinguish a selective withdrawal from a service outage.
 
-The immediate work is to close the Phase 1 controller gap or obtain agreement on an equivalent experimental platform. The next phase then has three objectives. First convert a selected centralized deep model to local training and aggregation while holding the feature contract fixed. Next connect validated alerts to automatic controller updates under a narrowly defined policy. Finally compare accuracy, class-specific performance, network latency, communication volume and behaviour on unseen events. The proposed tests in Appendices~\ref{app:checks} and~\ref{app:extension} specify what would count as evidence.
+The next test will correlate the gateway decision, the rule read back from OVS-A and a probe from an unaffected port in the same EVE-NG run. The next phase then has three objectives. First convert a selected centralized deep model to local training and aggregation while holding the feature contract fixed. Next connect validated alerts to automatic controller updates under a narrowly defined policy. Finally compare accuracy, class-specific performance, network latency, communication volume and behaviour on unseen events. The proposed tests in Appendices~\ref{app:checks} and~\ref{app:extension} specify what would count as evidence.
 
 The preliminary pilot in Appendix~\ref{app:pilot} uses a smaller network and manual approval. It identifies a coverage problem for UDP at the review cutoff, which should be investigated before any automatic policy is evaluated. It provides an early warning about a design choice without establishing a deployed active IPS.

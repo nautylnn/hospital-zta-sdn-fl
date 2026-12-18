@@ -1,6 +1,6 @@
 # Rà soát đồ án Giai đoạn 1
 
-Bản ngày 18/12/2026 có 119 trang A4 gồm 12 trang đầu, 58 trang nội dung chính, 4 trang tài liệu tham khảo và 45 trang phụ lục. Báo cáo tiếng Anh có 5 chương, 24 hình, 62 bảng và 54 tài liệu tham khảo. Số trang PDF bên dưới tính từ trang bìa. Nếu thay phiếu nhiệm vụ bằng nhiều trang, hãy dùng số hình và số bảng để tìm.
+Bản ngày 18/12/2026 có 119 trang A4 gồm 12 trang đầu, 58 trang nội dung chính, 4 trang tài liệu tham khảo và 45 trang phụ lục. Báo cáo tiếng Anh có 5 chương, 24 hình, 63 bảng và 54 tài liệu tham khảo. Số trang PDF bên dưới tính từ trang bìa. Nếu thay phiếu nhiệm vụ bằng nhiều trang, hãy dùng số hình và số bảng để tìm.
 
 ## Phạm vi theo đề xuất của nhóm
 
@@ -12,10 +12,18 @@ Mở [báo cáo](main.pdf), [bộ hình](figure-atlas.pdf) và [hướng dẫn �
 |---|---|---|
 | 1. Lý thuyết ZTA và SDN | Chương 2, tr. 18–30 | Phân biệt chủ thể, thiết bị, tài nguyên, nơi ra quyết định và nơi thực thi. |
 | 2. Phân tích IoT và Edge | Chương 3, tr. 31–37 | DDoS có đánh giá định lượng. Ransomware và botnet được phân tích theo dấu hiệu và giới hạn quan sát. |
-| 3. Mininet với Ryu hoặc ONOS | Hình 4.1, tr. 38 | Mới có thiết kế cho Mininet. Cần mã topology, phiên bản controller, log switch kết nối và kết quả thử đường đi. |
-| 4. Thiết kế FL-IDS | Hình 4.8, tr. 53 | Kiểm tra đặc trưng, cách cập nhật, số mẫu, phiên bản và dữ liệu được giữ ở biên. |
-| 5. Vi phân đoạn và xác thực liên tục | Bảng 4.1, tr. 40 và Hình 5.4, tr. 64 | Có kiểm tra ứng dụng và OVS cục bộ. Cần đo thu hồi phiên đang hoạt động qua controller, thử lại với quyền mới và máy đối chứng. |
-| 6. Baseline học sâu tập trung | Hình 4.5, tr. 47, Hình 4.7, tr. 52 và Hình 5.3, tr. 62 | Tách benchmark từng nguồn khỏi lần chạy TON theo nhóm. Tập kiểm thử 21.011 dòng, accuracy 97,87%, recall DDoS 93,65%, F1 DDoS 0,9548. |
+| 3. Mô phỏng mạng trên EVE-NG | Mục 4.1, tr. 38–40, Bảng và Hình 4.1, tr. 39 | Hai tệp .unl thể hiện mạng campus và lab thu gọn. Khi demo, đối chiếu cổng, VLAN và cấu hình đang chạy trên thiết bị. |
+| 4. Thiết kế FL-IDS | Hình 4.8, tr. 54 | Kiểm tra đặc trưng, cách cập nhật, số mẫu, phiên bản và dữ liệu được giữ ở biên. |
+| 5. Vi phân đoạn và xác thực liên tục | Bảng 4.2, tr. 41 và Hình 5.4, tr. 64 | Đã kiểm tra ứng dụng và OVS cục bộ. Đo thời gian thu hồi quyền trên lab EVE-NG và kiểm tra máy đối chứng vẫn đến được gateway. |
+| 6. Baseline học sâu tập trung | Hình 4.5, tr. 48, Hình 4.7, tr. 53 và Hình 5.3, tr. 62 | Tách benchmark từng nguồn khỏi lần chạy TON theo nhóm. Tập kiểm thử 21.011 dòng, accuracy 97,87%, recall DDoS 93,65%, F1 DDoS 0,9548. |
+
+## Vì sao nhóm chuyển từ Mininet sang EVE-NG?
+
+Nhóm chọn EVE-NG làm nền tảng duy nhất sau khi phân tích yêu cầu của mạng bệnh viện. Nhóm cần đối chiếu cấu hình vIOS L2 với cổng thật trong sơ đồ. Ví dụ, trên switch tòa A, Gi0/1 và Gi0/2 nối đến hai core khác nhau. Một mô hình chỉ mô phỏng đường đi sẽ cần thêm bước đối chiếu với cấu hình thiết bị. Lab EVE-NG giữ được cả tên cổng lẫn image để nhóm kiểm tra cấu hình. Không cần dựng thêm Mininet.
+
+Mininet có lợi thế khi cần lặp nhiều kịch bản OpenFlow bằng Python với ít RAM. Với EVE-NG, nhóm chọn lab sáu máy để giảm mức RAM khai báo xuống 5.888 MB. Chưa đo hiệu năng so sánh hai nền tảng. Quyết định này thuộc nhóm, không hàm ý đã có văn bản phê duyệt thay đổi đề cương.
+
+EVE-NG mô phỏng hạ tầng. Cổng dịch vụ xét quyền, chương trình điều phối áp luật đã duyệt và OVS thực thi luật. Khi demo, phân biệt quyền in và quyền tới gateway. Sinh viên có thể tới gateway nhưng vẫn bị từ chối in.
 
 ## Khi trình bày
 
@@ -56,4 +64,4 @@ Thư mục `analysis` giữ chương trình và kết quả tổng hợp dạng 
 
 ## Hồ sơ của bản này
 
-Bản trước khi sửa phạm vi được sao lưu ở `DATN - Phase 1\thesis-before-phase1-20261218.zip`. Bản đọc và nguồn mới nằm trong `thesis-latex`. Các tệp tạo tự động như `.aux`, `.toc`, `.log` và `.bbl` không phải tài liệu kết quả. Dùng lệnh trong README để biên dịch lại khi sửa.
+Bản trước khi sửa phạm vi được sao lưu ở `DATN - Phase 1\thesis-before-eveng-20261218.zip`. Bản đọc và nguồn mới nằm trong `thesis-latex`. Các tệp tạo tự động như `.aux`, `.toc`, `.log` và `.bbl` không phải tài liệu kết quả. Dùng lệnh trong README để biên dịch lại khi sửa.

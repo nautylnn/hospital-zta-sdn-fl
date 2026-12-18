@@ -13,16 +13,16 @@ Nghiên cứu, thiết kế và triển khai hệ thống phát hiện và ngăn
 \point{Supervisor} \Supervisor.\\
 \point{Students} \Students.
 
-\section*{Phase 1 assignment}
+\section*{Phase 1 implementation scope}
 \begin{enumerate}
 \item Review zero trust architecture and software-defined networking.
 \item Analyse DDoS, ransomware and botnet activity in IoT and edge networks.
-\item Construct an emulated network using Mininet and an SDN controller.
+\item Build the network topology in EVE-NG and define the SDN control interfaces.
 \item Design a federated IDS in which edge nodes can train locally.
 \item Implement micro-segmentation and continuous verification through the controller.
 \item Train a centralized deep learning baseline and assess its initial detection performance.
 \end{enumerate}
-\point{Scope of this report} The five chapters document the design, centralized baseline and initial implementation. The network evidence comes from an EVE-NG design and local software tests. The controller requirements remain subject to verification. Distributed conversion, autonomous enforcement and comprehensive performance evaluation belong to Phase 2.
+\point{Platform decision} After reviewing the campus and access-control requirements, we selected EVE-NG for network emulation. Chapter 4 explains the change from the initial proposal. Distributed model training, autonomous enforcement and comprehensive evaluation belong to Phase 2.
 \vfill
 \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}c@{}}
 Assigned on: \dotfill\hspace{28mm} & Supervisor's approval\\

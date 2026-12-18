@@ -6,13 +6,13 @@ Bản đối chiếu 18/12/2026. Xem [bộ 24 hình](../figure-atlas.pdf), [kế
 
 Mở Hình 1.1 và Bảng 5.8 trước. Dùng Hình 4.7 và 5.3 cho baseline. Trong tệp metrics.json của bản chạy 14/12, mô hình central_mlp_base có 20.563 dự đoán đúng trên 21.011 mẫu kiểm thử. Mô hình fedavg_base có accuracy 97,48% trong cùng tệp. Các hệ số và phép đo của hai mô hình phải được ghi riêng.
 
-Hình 4.1 là thiết kế đề xuất. Để hoàn thành hai nhiệm vụ mạng, lưu tệp Mininet và log ONOS hoặc Ryu, sau đó kiểm tra Bảng 4.1 với một phiên bị thu hồi và một máy đối chứng. Mã FastAPI ở revision 4da5cd7 dùng vai trò bác sĩ và RADIUS. Ví dụ sinh viên, giảng viên và OTP ở bản tích hợp dùng ứng dụng khác.
+Bảng 4.1 và Hình 4.1 giải thích lựa chọn EVE-NG. Chuẩn bị hai tệp lab và đối chiếu cổng với Phụ lục C. Thực hiện Bảng 4.2 trên cùng một lần chạy, giữ bằng chứng gateway và bảng luật OVS trước, trong và sau khi thu hồi quyền. Mã FastAPI ở revision 4da5cd7 dùng vai trò bác sĩ và RADIUS. Kịch bản sinh viên, giảng viên và OTP dùng ứng dụng riêng trong bản tích hợp.
 
 ## Bằng chứng bổ trợ từ các thí nghiệm cục bộ
 
 | Hình trong luận văn | Điều có thể khẳng định | Mở cùng lúc khi bảo vệ |
 |---|---|---|
-| 4.4, PDF tr. 45 | Sinh viên và giảng viên cùng truy cập được cổng. Sau xác thực, chỉ vai trò đủ điều kiện được in. | [16 kiểm tra cục bộ](../analysis/check_portal.json) và [đoạn kiểm thử](https://github.com/nautylnn/hospital-zta-sdn-fl/blob/20487321246bb55760c1c8dc231bf77d639ce1b7/experiments/test_integrated.py#L148-L155). Chỉ ra mã 403, 200, 409 và hai bản ghi in giả lập. |
+| 4.4, PDF tr. 46 | Sinh viên và giảng viên cùng truy cập được cổng. Sau xác thực, chỉ vai trò đủ điều kiện được in. | [16 kiểm tra cục bộ](../analysis/check_portal.json) và [đoạn kiểm thử](https://github.com/nautylnn/hospital-zta-sdn-fl/blob/20487321246bb55760c1c8dc231bf77d639ce1b7/experiments/test_integrated.py#L148-L155). Chỉ ra mã 403, 200, 409 và hai bản ghi in giả lập. |
 | E.3, PDF tr. 96 và 5.4, tr. 64 | Một cảnh báo đủ điều kiện vẫn cần người vận hành duyệt. Cổng 2 đi đến uplink 10 trước duyệt, bị chặn sau duyệt và đi lại được khi kiểm tra sau 62 giây. Trong thời gian chặn, cổng 1 vẫn đến uplink 10. | [Các phép kiểm tra trạng thái](https://github.com/nautylnn/hospital-zta-sdn-fl/blob/20487321246bb55760c1c8dc231bf77d639ce1b7/experiments/test_integrated.py#L208-L240), bản ghi kiểm thử và hai biên nhận 9/5 luật. Không suy ra thời điểm khôi phục chính xác. |
 | E.1, PDF tr. 93 và E.6, tr. 108 | Ba máy khách có phân bố rất khác nhau. Ở ngưỡng chuyển duyệt 0,80, cả 1.189 mẫu UDP có phản hồi và 72 mẫu UDP không phản hồi đều không được chuyển duyệt. | [Kết quả chấm lại](../analysis/recheck.json), [phân nhóm](../analysis/score_profile.json) và [độ đa dạng](../analysis/ambiguity.json). Phân biệt ngưỡng phát hiện 0,388073 của mô hình 10 trường và ngưỡng chuyển duyệt. Không suy luận quan hệ nhân quả giữa lệch dữ liệu và lỗi UDP từ hai hình này. |
 
@@ -24,7 +24,7 @@ Hình 4.1 là thiết kế đề xuất. Để hoàn thành hai nhiệm vụ m�
 - **Học liên kết.** Thư mục `D:\HospitalLab\runs\integrated-20261214\final` có metrics.json, rounds.jsonl, hai model, e2e.txt và http.txt. Hai chuỗi 60 vòng có thứ tự liên tục. Log vòng lưu số hàng và mã băm, không có loss hay accuracy từng vòng. Chưa có cơ sở vẽ đường hội tụ. Các client là tiến trình cục bộ. Không dùng từ “ba bệnh viện”.
 - **Giới hạn nguồn.** Liên kết GitHub dựa trên địa chỉ origin và mã commit cục bộ. Bản tích hợp chỉ thấy nhánh local trong lần kiểm tra này. Chưa xác nhận commit đó đã xuất hiện trên GitHub hoặc người ngoài có quyền xem. Nếu không mở được, dùng đúng đường dẫn tệp trong checkout `hospital-integrated`. Không công bố cơ sở dữ liệu, tệp private.json, cookie, mã OTP hay thông tin người dùng.
 
-## Bằng chứng bổ sung sau khi kiểm tra Mininet
+## Bằng chứng bổ sung khi chạy trên EVE-NG
 
 1. **Trường và Toàn** quay một lượt liền mạch trong EVE-NG với máy đích và máy đối chứng. Hiện trạng thái trước duyệt, lúc bị chặn, sau khi khôi phục. Ghi lại thời điểm và mã sự kiện ở gateway, biên nhận switch, phép đo đi đến dịch vụ. Hiện tại hai bài thử HTTP và OVS là hai lượt riêng với mã sự kiện khác nhau.
 2. **Toàn** ghi nhận cùng một Git revision trên A và B. Chụp khác biệt cấu hình, trạng thái đọc lại trên từng switch và phép thử đường được phép lẫn đường bị cấm. Thêm trường hợp một switch không nhận thay đổi và cách phục hồi.

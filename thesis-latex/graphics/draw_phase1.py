@@ -8,7 +8,7 @@ block(285,42,211,'02    Edge and IoT threats','DDoS, ransomware and botnets',N,P
 ar(216,62,283,62)
 path([(391,84),(391,96),(109,96),(109,109)],B)
 ar(391,96,391,109,T)
-block(4,110,211,'Network experiment','Mininet with Ryu or ONOS',B,P)
+block(4,110,211,'EVE-NG network lab','Campus and compact OVS topologies',B,P)
 block(285,110,211,'Centralized training','Labelled traffic and a neural model',T,Q)
 ar(109,152,109,164,B);ar(391,152,391,164,T)
 block(4,165,211,'Access policy','Segment traffic and reassess grants',B,P)
@@ -19,19 +19,20 @@ box(4,234,492,37,N)
 mid(250,249,'Phase 2    |    Federated training and automatic prevention',11,W,'b')
 mid(250,263,'Compare with the baseline and measure delay, traffic and generalization.',10,W)
 
-begin('reference18',235,'Can one grant be withdrawn without disrupting a peer?','Proposed test')
-block(138,43,224,'SDN controller','Ryu or ONOS',T,Q)
-path([(183,85),(183,126)],T,1.4,True);path([(314,85),(314,126)],T,1.4,True)
-mid(249,107,'OpenFlow',10,T,'b')
-for yy,s in [(103,'A   Test'),(180,'B   Control')]:
-    icon(36,yy,'pc');mid(36,yy+27,s,10,N,'b')
-    path([(53,yy),(102,yy),(102,141),(156,141)],B)
-icon(183,141,'sw');icon(314,141,'sw')
-mid(183,169,'Access',11,N,'b');mid(314,169,'Services',11,N,'b')
-ar(211,141,285,141,B);ar(340,141,390,141,B)
-icon(408,141,'gate',T);mid(408,169,'Gateway',10,N,'b')
-ar(423,141,459,141,B);icon(478,141,'db');mid(478,169,'Job sink',10,N,'b')
-note(228,'Solid lines carry service traffic. Dashed lines carry switch control messages.')
+begin('reference18',227,'One platform, two verification paths','EVE-NG')
+box(4,42,492,29,N)
+mid(250,61,'EVE-NG   /   Lab definitions, guest images and virtual links',11,W,'b')
+for x,title,s1,s2,goal,proof,col,bg in [
+    (4,'Campus topology','7 vIOS L2 switches','4 virtual PCs and 1 Linux guest','Verify interface assignments','Trunk state and port inventory',B,P),
+    (258,'Compact access topology','2 OVS switches and 3 clients','1 data-centre guest','Verify selective access','Gateway response and switch rules',T,Q)]:
+    k=x+119
+    ar(k,71,k,85,col)
+    box(x,87,238,64,bg)
+    mid(k,105,title,12,col,'b')
+    mid(k,123,s1,10.6,N)
+    mid(k,138,s2,10.6,N)
+    ar(k,152,k,169,col)
+    block(x,172,238,goal,proof,col,bg)
 
 begin('flplan',248,'How a centralized baseline informs the edge design','FL-IDS design')
 block(4,46,134,'Common model','Feature order and weights',B,P)

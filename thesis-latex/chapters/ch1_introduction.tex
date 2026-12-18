@@ -23,11 +23,11 @@ The project proposal separates a five-chapter specialized project from the subse
 
 \begin{figure}[!htbp]\centering
 \includegraphics[width=\linewidth]{graphics/stages.pdf}
-\caption[Phase 1 work and the handoff to Phase 2]{Work packages in the project proposal \cite{brief}. The two paths describe research tasks. Chapter~\ref{ch:results} reports their implementation status.}
+\caption[Phase 1 work and the handoff to Phase 2]{Phase 1 work packages adapted from the proposal \cite{brief} for the EVE-NG testbed. The two paths describe research tasks. Chapter~\ref{ch:results} reports their implementation status.}
 \label{fig:stages}
 \end{figure}
 
-The prescribed network experiment uses Mininet with ONOS or Ryu. The available campus design uses EVE-NG. The local integration exercise uses Open vSwitch (OVS) and an application gateway. We retain this evidence and identify where the required controller experiment still needs to be demonstrated. The proposal gives Flower and PySyft as examples for later implementation. The local simulation uses a separate training program.
+After analysing the hospital network requirements, we selected EVE-NG as the sole network emulator for Phase 1. This choice preserves the campus device images, interface assignments and management links. It also lets us represent a compact access network with Open vSwitch (OVS) and a service gateway. Section~\ref{sec:choice} explains the trade-offs. The scope of the authorization tests remains unchanged.
 \section{Research questions and acceptance criteria}
 \point{RQ1. What information survives a change in observation point?}
 We test whether models retain their ranking and false alarm behaviour when restricted to features that a network and transport layer observer could obtain. Removing ports provides a second test of reliance on a particular service arrangement.

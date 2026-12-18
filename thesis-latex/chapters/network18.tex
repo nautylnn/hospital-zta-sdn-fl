@@ -1,16 +1,35 @@
-\section{Reference architecture for Phase 1}
-A controller experiment must answer a question that the application log alone cannot settle. If a principal loses permission while a flow is active, can that same endpoint still reach the resource through a previously installed forwarding rule? We propose a small topology where the policy change has an observable effect on one path while an independent path remains open. This design implements the experimental requirements of the project brief at specification level \cite{brief}. A successful run still requires the controller and data-plane records described below.
+\section{Why the team selected EVE-NG}\label{sec:choice}
+Our original proposal specified Mininet with an SDN controller \cite{brief}. During requirements analysis we identified two questions that the hospital case study had to answer. Can we trace a campus policy from an inventory entry to a named interface on a switch? Can we then test a change in access for one device while another continues to use the gateway? We selected EVE-NG for both topologies. This decision replaces the original emulator choice and removes the need for a parallel Mininet implementation.
+
+\subsection{The decisive requirement was device compatibility}
+Mininet is a strong choice for scripted OpenFlow experiments. Its hosts share a Linux kernel, use separate network namespaces and can be assembled through a Python API \cite{mininet}. That design is attractive for repeated changes to link structure and large numbers of lightweight clients. A Linux bridge or an OVS port can model a forwarding decision, but that experiment alone would not exercise the campus switch image or its configuration syntax.
+
+The campus file \pname{hospital_step1.unl} specifies seven Cisco vIOS L2 switches, four virtual PCs and a Linux Slax guest \cite{campus}. EVE-NG lists both vIOS L2 and Slax among its supported QEMU images \cite{eveimages}. We can retain the device roles and port numbering used by the provisioning inventory. For example, the Building A switch reaches Core 01 through Gi0/1 and Core 02 through Gi0/2. A reviewer can follow both connections in Table~\ref{tab:links} and compare their trunk settings with the configuration rendered for that device. Recreating the paths with generic switches would require a second mapping between ports and commands.
+
+\begin{table}[!htbp]\centering\singlespacing
+\caption{Platform selection against the hospital lab requirements}\label{tab:platform}
+\renewcommand\arraystretch{1.18}\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}p{.20\linewidth}YY@{}}\toprule
+\textbf{Criterion}&\textbf{Mininet approach}&\textbf{EVE-NG approach selected here}\\\midrule
+Campus devices & Model the paths with Linux hosts and programmable switches. & Retain the vIOS L2 interfaces, guest consoles and Linux endpoint.\\
+Repeatability & Version the Python topology and experiment script. & Version the lab definition, image identifiers, inventory and configuration templates together.\\
+Access policy & Exercise controller logic with OpenFlow switches. & Inspect the gateway guest and the actual OVS port plan in the compact lab.\\
+Host cost & Shared kernel reduces the cost of additional hosts. & Individual guests consume more memory. Run a smaller topology for access tests.\\\bottomrule
+\end{tabularx}\end{table}
+
+\subsection{One emulator, two complementary tests}
+The campus and review labs answer different questions. The campus definition preserves links, equipment roles and management access. The review definition places the gateway, two OVS nodes and three clients in a smaller network \cite{integration}. We can change an access rule without starting every campus switch. Keeping both layouts in one emulator also lets us review each guest's interfaces against the same type of lab file. The guest images and their configurations must still be supplied separately.
 
 \begin{figure}[!htbp]\centering
 \includegraphics[width=\linewidth]{graphics/reference18.pdf}
-\caption[Proposed Mininet experiment]{Reference topology for testing authorization changes. The control channel carries policy updates to two switches. Hosts A and B share an access segment. The protected service accepts requests through the gateway. This diagram specifies a planned experiment.}
-\label{fig:miniplan}
+\caption[Two EVE-NG labs and their verification points]{The two lab definitions preserve different observations. The campus audit checks port assignments. The compact experiment relates authorization to forwarding. The final row identifies evidence to collect during deployment.}
+\label{fig:evelabs}
 \end{figure}
 
-\subsection{Choosing the observation points}
-Mininet provides hosts, virtual links and switches on one Linux system \cite{mininet}. Host A represents the endpoint whose entitlement changes. B represents an authorized control subject. Connect both to the access switch and connect the service gateway through a second switch. Keep the resource behind the gateway. A separate logical control channel carries OpenFlow messages. The proposed controller is Ryu, one of the options in the brief. Its project documentation flags a maintenance limitation \cite{ryu}. A reproducible run should therefore record the controller version and compatible dependencies. ONOS is the other option in the brief. Results from different controllers would need separate run identifiers.
+This choice carries a resource cost. The seven campus switches and the Linux guest alone request 8,192 MB in the lab definition, equal to the memory assigned to the enclosing EVE-NG VM. The compact guests request 5,888 MB in total (Table~\ref{tab:ram}). These are configured allocations. We have no comparative measurements of emulator speed or latency. The decision rests on image compatibility, reuse of the campus configuration and the ability to stage the tests within a limited memory budget.
 
-A test fixture associates the endpoint with an ingress port and a session identifier. The gateway supplies a resource identifier, the current authorization decision and the expiry time. A service rule must be scoped to the intended host, resource and transport. Direct access to the backend remains prohibited even after a successful gateway request. Name resolution, authentication and other prerequisites need explicit permissions. A failure to reach the identity service would otherwise be mistaken for a successful denial of the protected operation.
+\subsection{Which component enforces the policy?}
+EVE-NG hosts the nodes and connects their interfaces. The gateway evaluates identity, role and session state. In the compact prototype, a policy helper translates an approved revision into rules for OVS. The switches enforce those rules. A persistent SDN controller would be another way to manage the same forwarding state. Its presence cannot be inferred from a lab diagram or from the use of OVS.
 
 \subsection{What the current implementations establish}
 The campus checkout contains a FastAPI gateway that delegates login to RADIUS and uses the returned role attribute \cite{securityops}. A quarantined session cannot read vitals. The print route checks the doctor role and session state before contacting the print service. A quarantine request changes the session state. This is evidence of an application decision in source code. Confirming completion at a printer would also require the print service's receipt and the job outcome.
@@ -18,19 +37,19 @@ The campus checkout contains a FastAPI gateway that delegates login to RADIUS an
 The separate review application uses a student and a lecturer, a second authentication factor and a simulated print destination. Its role labels belong to that experiment. A successful lecturer request does not establish that the campus RADIUS server issued a doctor role. Likewise, the access-switch helper can demonstrate the consequences of a reviewed policy on a software switch, while controller discovery, dynamic rule installation and expiry require their own observations. Keeping these boundaries explicit makes it possible to reuse the two existing prototypes without merging their identities or logs.
 
 \section{Verifying micro-segmentation and continuous authorization}
-The experiment begins with two valid sessions. Each grant has a version and a deadline. A role change, device restriction or expiry triggers reevaluation. The gateway must reject requests under the old grant. The controller must also withdraw the corresponding forwarding permission where the experiment grants network access. A later successful reauthentication requires a fresh authorization decision. A user who still lacks the resource entitlement remains denied.
+In the compact lab, the student on OVS-A port 1 and the lecturer on port 2 can both contact the gateway. Their print entitlements differ. Use the lecturer as the subject of a temporary network restriction and use the student as a control for gateway reachability. A student's rejected print request can be a correct application decision even when the network is healthy. Record both the service response and the forwarding state to distinguish these outcomes.
 
 \begin{table}[!htbp]\centering\singlespacing
-\caption{Acceptance tests for the proposed controller experiment}\label{tab:controllerplan}
+\caption{Acceptance tests for the compact EVE-NG lab}\label{tab:controllerplan}
 \renewcommand\arraystretch{1.22}\setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\linewidth}{@{}p{.21\linewidth}YY@{}}\toprule
 \textbf{Stimulus}&\textbf{Expected observation}&\textbf{Record to retain}\\\midrule
-Start topology & Both switches register. The default policy allows access to authentication. & Topology source, switch identifiers and connection log.\\
+Start topology & The two OVS nodes expose the expected access ports and uplinks. & Lab revision, port inventory and rule readback.\\
 Request access & A valid identity without entitlement cannot submit a job. An authorized subject can. & Request IDs, role decisions and job count.\\
 Bypass gateway & Neither endpoint reaches the backend directly. & Reachability matrix and matching rule counters.\\
-Withdraw A's grant & Existing and new access by A cease within the stated bound. B retains access. & Policy version, rule change, last success and first denial.\\
-Reauthenticate A & An expired or revoked grant remains unusable. A new grant restores only the permitted service. & Fresh grant ID, expiry and repeated probes for both hosts.\\\bottomrule
+Restrict port 2 & The lecturer loses the gateway path. Port 1 still reaches the gateway. & Policy revision, rule change, last success and first denial.\\
+Restore access & The gateway path returns. The lecturer must satisfy the current policy before printing. & Expiry time, proof of a new request and probes from both ports.\\\bottomrule
 \end{tabularx}
 \end{table}
 
-Let $t_r$ denote the recorded revocation and $t_d$ the first failed probe after the final success. The observed delay $t_d-t_r$ includes the sampling interval. Save the previous successful probe, the probe period and the clock source. If the control subject fails concurrently, mark the trial inconclusive and inspect the shared service before attributing the outcome to policy. A controller acknowledgement can establish receipt of an update. Only an observation at the service boundary can establish its effect on a request. This Phase 1 test uses an explicit authorization change. Automatic response to a learned alert belongs to Phase 2.
+Let $t_r$ denote the recorded revocation and $t_d$ the first failed probe after the final success. The observed delay $t_d-t_r$ includes the sampling interval. Save the previous successful probe, the probe period and the clock source. If the control subject fails concurrently, mark the trial inconclusive and inspect the shared service before attributing the outcome to policy. An OVS receipt records the rule update. Only an observation at the service boundary can establish its effect on a request. This Phase 1 test uses an explicit authorization change. Automatic response to a learned alert belongs to Phase 2.

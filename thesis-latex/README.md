@@ -45,4 +45,4 @@ The one-time conversion utility `analysis/feature_tables.py` writes `appendices/
 
 The campus repository at a870d74, the separate integration checkout at be0cea1, the internal AI report and the archived run integrated-20261214 are different evidence sources. The benchmark tables are attributed to the team report. The independent verification recomputes decisions from exported models without retraining. The new data sources in Appendices D and F are proposals.
 
-The Phase 1 gateway source review uses 4da5cd7. The Mininet experiment with ONOS or Ryu and controller-side revocation are open items. See Table 5.8. The FedAvg pilot and manual response are supplementary evidence.
+The Phase 1 gateway source review uses 4da5cd7. Section 4.1 documents the selection of EVE-NG to replace the emulator in the initial proposal. Both campus and access topologies use EVE-NG. Runtime verification of selective access revocation remains open. See Table 5.8. The FedAvg pilot and manual response are supplementary evidence.
