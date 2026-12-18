@@ -1,0 +1,200 @@
+\chapter{Exploratory federation and supervised response}\label{app:pilot}
+These experiments were available before the phase review. They document a feasibility exercise beyond the core Phase 1 baseline. A small local MLP, three worker processes and a manual approval step differ from a distributed conversion of the central hybrid model with autonomous controller enforcement. The results here cannot establish completion of Phase 2.
+
+\section{A separate contract for the integration run}\label{sec:contract}
+The integration experiment begins with the 211,043-row TON network file. Selecting 50,000 benign and 20,000 DDoS rows and removing 124 benign ICMP records leaves 69,876 TCP or UDP flows. This path retains repeated observations within a partition. It differs from the 62,033-row deduplicated benchmark even though both refer to TON\_IoT.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Ordered fields of the exported ten-input detector}\label{tab:features}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}rL{4.1cm}Y@{}}\toprule
+\textbf{Index}&\textbf{Field}&\textbf{Value before transformation}\\\midrule
+1 & \pname{duration_ms} & Elapsed time in milliseconds.\\
+2 & \pname{orig_pkts} & Originator packet count $p_o$.\\
+3 & \pname{resp_pkts} & Responder packet count $p_r$.\\
+4 & \pname{orig_ip_bytes} & Originator IP byte count $b_o$.\\
+5 & \pname{resp_ip_bytes} & Responder IP byte count $b_r$.\\
+6 & \pname{udp} & One for UDP and zero for TCP.\\\midrule
+7 & \pname{mean_orig} & $b_o/\max(1,p_o)$.\\
+8 & \pname{mean_resp} & $b_r/\max(1,p_r)$.\\
+9 & \pname{reply_ratio} & $p_r/\max(1,p_o)$.\\
+10 & \pname{no_reply} & One when $p_r=0$, otherwise zero.\\
+\bottomrule\end{tabularx}\end{table}
+
+For example, a record with four originator packets totaling 400 IP bytes and no response has derived fields $(100,0,0,1)$. With two response packets totaling 300 IP bytes, those values become $(100,150,0.5,0)$. This example is a unit check of the feature contract. Neither combination implies a label by itself.
+
+The contract excludes IP addresses, service ports, payloads, client names and labels. Addresses are still necessary for operational attribution. The policy process therefore receives a separate attachment record and checks it against inventory. An advantage of this separation is that moving a workstation does not change the numerical definition of its flow counters.
+
+\subsection{Grouping before partitioning}
+The integration script hashes the six base fields and assigns identical vectors together. The archive records 34,870 distinct vectors and eleven groups containing conflicting labels. Each engineered field is a deterministic function of the base fields, so grouping on the first six also protects the ten-input experiment from exact base-vector reuse across partitions.
+
+When a vector occurs under several source addresses, the group follows a common source-hash assignment. This preserves repeated traffic and can place a large fraction of one class on a single client. The archive reports 37 source addresses shared by training and test. Separation by vector therefore leaves open the possibility of host-specific dependence. A new test should hold out entire hosts or capture periods and explain how groups spanning both sides are handled.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Integration run partitions. The first three rows train the common model}\label{tab:shards}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}\toprule
+\textbf{Partition}&\textbf{Benign}&\textbf{DDoS}&\textbf{Total}&\textbf{DDoS share}\\\midrule
+Edge A&5,239&3,493&8,732&40.00\%\\
+Edge B&4,798&7,670&12,468&61.52\%\\
+Edge IoMT&15,533&7&15,540&0.045\%\\\midrule
+Training total&25,570&11,170&36,740&30.40\%\\
+Validation&8,348&3,777&12,125&31.15\%\\
+Test&15,958&5,053&21,011&24.05\%\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/skew.pdf}
+\caption[Composition within each training client]{Composition within each training client. The seven positive IoMT records occupy less than one tenth of one percent of its bar.}
+\label{fig:skew}
+\end{figure}
+
+The simulated IoMT client supplies 42.30\% of the records and only seven positive examples. A large sample count and broad class coverage are different properties. This client represents an extreme imbalance for testing an optimizer. The label IoMT describes its experimental role, with no evidence that its records came exclusively from medical sensors.
+
+\section{Local training and aggregation}
+For every nonnegative input $x$, the integration model trains with
+\begin{equation}\label{eq:scale}
+ g(x)=3\min\bigl(1,\max(0,\log(1+x)/20)\bigr).
+\end{equation}
+This fixed transform avoids fitting a site-specific scale. It also compresses high values and caps extreme ones. For inference, the factor three is absorbed into the first layer weights. If $z=g(x)/3$, then $g(x)W+b=z(3W)+b$. Applying the multiplier again at inference would change the output even though the model dimensions still match.
+
+The implementation initializes a shared network with 20 ReLU units and one sigmoid output. Each client shuffles its rows, divides them into approximately 128-record batches and performs one local pass of SGD at learning rate 0.045 per round. The coordinator collects updated parameters and row counts from three subprocesses. All participate in each of 60 rounds for each input width.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/round.pdf}
+\caption[One synchronous training round]{One synchronous training round. The three workers are processes on the same machine.}
+\label{fig:round}
+\end{figure}
+Equation~\ref{eq:fed} gives weights of approximately 0.2377, 0.3394 and 0.4230. As a numerical check, if a corresponding scalar returned by the clients is respectively 1, 2 and 3, the aggregated value is $80{,}288/36{,}740\approx2.1853$. An unweighted mean would give 2. The same operation is applied independently to all weights and biases.
+
+For each classifier, the experiment selects a threshold maximizing positive-class $F_1$ on validation data and then reports test counts. The two centralized learners for each input width provide same-split comparisons. The exported model includes the field order, transform identifier, layer weights, biases, round and threshold. The training implementation compares the exported scorer with the internal output on the held-out records. Agreement establishes consistency between these two software paths. Both could still inherit an incorrect upstream unit conversion.
+
+\subsection{A numerical check at the model boundary}
+A compact model can be verified without distributing the complete training environment. For an all-zero base record, the transformed six-field input is zero. The first hidden activation therefore depends on the learned biases alone. In the ten-field representation the no-reply flag is one. Its transformed value before export scaling is $\log(2)/20$, which gives a nonzero contribution through the tenth row of the exported first-layer matrix. An implementation that pads the six fields with four zeroes would silently change the ten-field model.
+
+This record is particularly useful because the archived test includes many instances of it. A single erroneous implementation choice could affect thousands of predictions. The report verifier checks the four derived quantities against the stored array on every partition before interpreting any model score.
+\section{From a score to a reversible response}\label{sec:response}
+\subsection{Binding and freshness}
+The exported scorer receives directional counters corresponding to the contract in Table~\ref{tab:features}. The adapter converts the duration and derives the additional fields. The integration assumes seconds in the source duration and translates to milliseconds. Verification against original packet timestamps remains important because the same conversion in two programs can give matching but incorrect values.
+
+A score at or above the detector threshold can produce an alert. The portal checks sender authorization, required fields, finite score, event identity, age and the declared endpoint against its inventory. The time check accepts timestamps up to 90 seconds old and allows five seconds of forward clock difference. The switch identifier, zone, address and attachment must be mutually consistent. A unique alert identifier supports duplicate rejection.
+
+An eligible high score creates a proposal for human review. The tested configuration uses 0.80 for this second decision. The implementation contains a fallback of 0.90 when the setting is absent. A reproduction record must preserve the effective configuration alongside the model. A status of HTTP 202 indicates acceptance of the proposal. At this stage the endpoint can still communicate.
+
+\subsection{Bounded intervention and recovery}
+For an approved laboratory example the target is 192.168.10.152 on OVS-A, port 2. The helper adds two priority-500 drop entries with a 60-second hard timeout. One covers ingress on the attachment and the other traffic toward the bound MAC. These entries take precedence over the priority-100 forwarding permits. The application records a temporary hold. A control endpoint at 192.168.10.151 remains outside the selected restriction.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/act.pdf}
+\caption[Supervised response path for a qualifying alert]{Supervised response path for a qualifying alert. A lower score or a rejected proposal leaves switch state unchanged.}
+\label{fig:act}
+\end{figure}
+The application and switch use separate state. A switch receipt might arrive after the application hold begins. Expiry should therefore be tested at both layers. In a distributed deployment the operator should also verify whether the endpoint moved during review. A stale attachment can refer to a different user even when the original alert was valid.
+
+The control objective is intentionally narrow. A bounded action on a test workstation is appropriate for the demonstration. A device supporting clinical monitoring would require service-aware safeguards, a documented escalation path and an assessment of whether interruption creates greater harm than observation. The present experiment gives no authority to isolate such equipment.
+
+\input{chapters/handoff}
+\input{chapters/failure}
+\section{The grouped integration comparison}
+\subsection{Experimental control}
+The integration script reads the final shards described in Table~\ref{tab:shards}. A centralized learner sees the concatenated training rows. The federated learner obtains updates from the three simulated clients. Both compare against the same validation and test observations. Each model has its own validation-selected threshold. The experiment therefore compares fitted decision procedures, including their threshold choices.
+
+\begin{table}[!htbp]\centering\singlespacing\caption[Integration classifiers at their validation-selected thresholds]{Integration classifiers at their validation-selected thresholds \cite{run}}\label{tab:metrics}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}\toprule
+\textbf{Model}&\textbf{Cutoff}&\textbf{Val. $F_1^+$}&\textbf{Test $F_1^+$}&\textbf{Prec.}&\textbf{Recall}\\\midrule
+Logistic, 6&.18549&.8302&.5457&.3776&.9834\\
+Central MLP, 6&.50283&.9498&.9548&.9739&.9365\\
+FedAvg, 6&.37058&.9353&.9459&.9794&.9145\\
+Logistic, 10&.46897&.9402&.9538&.9442&.9636\\
+Central MLP, 10&.53315&.9495&.9541&.9792&.9303\\
+FedAvg, 10&.38807&.9248&.9329&.9816&.8888\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Test confusion counts and ranking quality on the same 21,011 observations}\label{tab:cm}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrrrrr@{}}\toprule
+\textbf{Model}&\textbf{TN}&\textbf{FP}&\textbf{FN}&\textbf{TP}&\textbf{Accuracy}&\textbf{AP}\\\midrule
+Logistic, 6&7,768&8,190&84&4,969&.6062&.9029\\
+Central MLP, 6&15,831&127&321&4,732&.9787&.9669\\
+FedAvg, 6&15,861&97&432&4,621&.9748&.9621\\
+Logistic, 10&15,670&288&184&4,869&.9775&.9718\\
+Central MLP, 10&15,858&100&352&4,701&.9785&.9646\\
+FedAvg, 10&15,874&84&562&4,491&.9693&.9570\\
+\bottomrule\end{tabularx}\end{table}
+
+The six-input logistic model places 8,190 of 15,958 benign observations above its selected threshold. Its average precision of 0.9029 indicates that the ranking still carries information. The collapse from validation $F_1^+$ of 0.8302 to test $F_1^+$ of 0.5457 warrants a review of the threshold and the weights of repeated groups. Choosing a better cutoff on this test set would remove its value as a held-out comparison.
+
+\subsection{Effect of federation in the pilot}
+The best displayed positive-class $F_1$ is 0.9548 for the six-input centralized MLP. The corresponding federated model gives 0.9459, reduces false positives by 30 and misses 111 additional DDoS flows. The ten-input federated model loses approximately 0.0212 in $F_1^+$ relative to its centralized MLP. These are comparisons from one grouped split. They do not establish that the cost of decentralization will be constant across sites.
+
+Logistic regression benefits strongly from the additional ratios. Its precision rises from 0.3776 to 0.9442. A ratio exposes an interaction directly to a linear boundary, whereas the MLP can already approximate nonlinear combinations. The observation is consistent with this explanation. Establishing which ratio matters would require removing one feature at a time and refitting under the same protocol.
+
+\subsection{Independent score replay and paired decisions}
+For this report we loaded the exported weights and recomputed the two network outputs using the recorded transform and full-precision thresholds. The six-input and ten-input decisions recover the four counts in Table~\ref{tab:cm} exactly. Their binary macro-$F_1$ values are 0.9647 and 0.9565. These differ from the DDoS-class scores in Table~\ref{tab:metrics} because the benign class receives equal weight in the macro calculation.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Paired predictions for the same test flows at each model's own cutoff}\label{tab:paired}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrr@{}}\toprule
+\textbf{Decision pair}&\textbf{Benign flows}&\textbf{DDoS flows}\\\midrule
+Both below threshold&15,839&413\\
+Only ten-input model positive&22&19\\
+Only six-input model positive&35&149\\
+Both positive&62&4,472\\\midrule
+Total&15,958&5,053\\
+\bottomrule\end{tabularx}\end{table}
+
+The net reduction of thirteen false positives hides 57 changed benign decisions. The ten-input version corrects 35 false alarms and introduces 22. On the malicious side it recovers 19 missed flows and loses 149 detections. The new ratio features and their fitted network change the set of flagged cases. They do not simply remove the least confident alarms of the previous model.
+
+A simple cost calculation makes the choice explicit. Let $c_{\rm FP}$ denote the cost of one unnecessary review and $c_{\rm FN}$ the cost of missing a DDoS flow. The difference in total test cost, ten inputs minus six, is
+\begin{equation}
+ \Delta C=130c_{\rm FN}-13c_{\rm FP}.
+\end{equation}
+Under this simplified additive model, the ten-input version has lower cost only if $c_{\rm FP}>10c_{\rm FN}$. A single incident can contain many flows, so a per-flow cost model cannot substitute for incident-level evaluation. The prototype exercises the additional feature path and a lower false positive count. This choice is distinct from a recommendation for production.
+
+\section{Sensitivity to repeated observations}
+The test split contains 6,968 distinct six-field vectors across 21,011 records. The largest group accounts for 6,798 records, or 32.35\% of the test set. Treating all rows as independent replications could conceal how strongly the composition of a few groups affects the result. We therefore performed an additional paired resampling analysis using the frozen classifiers.
+
+We drew 6,968 groups with replacement on each of 2,000 iterations. A selected group contributed all of its rows, including any conflicting labels. We applied the same multiplicities to both models and the review rule. For each draw we recomputed positive-class $F_1$ from the resulting confusion counts. A draw can contain a different total number of observations from the original test split.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Group bootstrap sensitivity of frozen decisions, 2,000 paired draws}\label{tab:boot}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrr@{}}\toprule
+\textbf{Quantity}&\textbf{2.5th percentile}&\textbf{Median}&\textbf{97.5th percentile}\\\midrule
+FedAvg, 6&.9090&.9465&.9686\\
+FedAvg, 10&.8921&.9332&.9588\\
+Review at 0.80&.5452&.6930&.8070\\
+Ten minus six&$-.0199$&$-.0132$&$-.0083$\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/bootstrap.pdf}
+\caption[Central 95\% of group resamples]{Central 95\% of group resamples. Dots show medians. The axis begins at 0.5.}
+\label{fig:bootstrap}
+\end{figure}
+
+The paired difference remains below zero across the central 95\% of draws. Its interval is narrower than a visual comparison of two separate marginal ranges would suggest because both models face the same sampled groups. The review rule varies more strongly. A descriptive explanation is that its missed positives occur across 1,487 distinct groups, compared with 379 at the lower ten-input threshold.
+
+This exercise varies the mixture of observed groups only. It does not repeat training, account for all dependencies between related hosts or sample new institutions. The reported ranges are conditional sensitivity estimates. They should not be interpreted as confidence limits for a clinical population.
+
+\input{chapters/ambiguity}
+\section{From a detection threshold to a review queue}
+The detector's full ten-input cutoff is approximately 0.388073. A second cutoff of 0.80 creates a subset for operator review. These are two decisions on the same scores. The second rule cannot recover an event discarded by the first.
+
+\begin{table}[!htbp]\centering\singlespacing\caption{Ten-input decision stages. Counts are flow-level observations}\label{tab:queue}
+\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}Yrrr@{}}\toprule
+\textbf{Decision region}&\textbf{Benign}&\textbf{DDoS}&\textbf{Total}\\\midrule
+Below the model cutoff&15,874&562&16,436\\
+Detected, below review&78&1,766&1,844\\
+Eligible for review&6&2,725&2,731\\\midrule
+Total&15,958&5,053&21,011\\
+\bottomrule\end{tabularx}\end{table}
+
+At the higher cutoff, recall falls from 88.88\% to 53.93\%. The 2,731 qualifying flows are potential candidates under a scoring rule. The experiment does not show an operator processing 2,731 independent tickets. Grouping by device and time window could merge many of them. Such aggregation would require a separate evaluation of alerts per host-hour, event delay and missed incidents.
+
+At a hypothetical prevalence of one DDoS flow per thousand, Equation~\ref{eq:ppv} gives approximately 14.5\% precision for the lower threshold and 58.9\% for the review threshold. The observed test precisions are much higher because about one quarter of this test set is positive. Even a seemingly small false alarm rate can dominate a low-prevalence queue.
+
+The AI workstream describes calibration experiments using an affine transform of logits and an ordered pair of policy cutoffs. The integration model exports a sigmoid score without a fitted calibration layer. Calling the operational score a calibrated probability would therefore overstate what the software supplies. A validation set with 6,306 benign examples, as discussed in the Day 13 guide, has a smallest nonzero empirical false positive rate of $1/6306\approx0.000159$. It cannot finely resolve a target of $10^{-4}$.
+
+\input{chapters/budget}
+\input{chapters/error_slices}
+
+\section{Training and infrastructure costs}
+\subsection{Model volume}
+The six-input and ten-input MLPs contain 161 and 241 scalars. Under a hypothetical FP32 representation a complete bidirectional transfer would use 1,288 and 1,928 bytes per client per round. With three participants and 60 rounds, the totals would be 231,840 and 347,040 bytes. The implementation exchanges JSON through subprocess streams. These calculated byte counts describe an alternative compact representation. Wire measurements require instrumenting the actual transport.
+
+The round log contains 60 entries per width with contributor counts and parameter digests. It does not contain a per-round validation score. A sequence of changing digests shows that the values changed. It cannot establish a convergence rate or identify the best stopping time. A future recorder should evaluate a fixed validation stream at each round and store wall-clock duration and byte counts alongside the digest.
+
+\input{chapters/profile}

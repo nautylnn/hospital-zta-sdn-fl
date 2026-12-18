@@ -13,7 +13,7 @@
 \newcounter{missionpage}
 \newcommand{\signedmission}{%
   \clearpage
-  \phantomsection\addcontentsline{toc}{chapter}{Thesis assignment}
+  \phantomsection\addcontentsline{toc}{chapter}{Phase 1 project assignment}
   \setcounter{missionpage}{1}
   \loop
   \thispagestyle{empty}

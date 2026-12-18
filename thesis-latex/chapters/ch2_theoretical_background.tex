@@ -1,4 +1,4 @@
-\chapter{Security decisions and distributed learning}\label{ch:background}
+\chapter{Zero Trust Architecture and Software-Defined Networking}\label{ch:background}
 \section{Zero trust at the resource boundary}
 NIST separates the decision to grant access from the mechanism that enforces it \cite{nist}. A policy engine evaluates evidence against an access rule. A policy administrator communicates the resulting decision. An enforcement point mediates access to the resource. These are logical responsibilities. They can share a process in a prototype, although a failure of that process then affects several responsibilities at once.
 
@@ -42,60 +42,3 @@ Gateway response & The application processed the request under its policy. & Bac
 \bottomrule\end{tabularx}\end{table}
 
 \input{chapters/sdn_analysis}
-\section{Federated optimization}
-Suppose client $k$ stores a set $D_k$ with $n_k$ labeled examples. Let $N=\sum_k n_k$ and let $\ell$ be a binary classification loss. The empirical objective is
-\begin{equation}
- F(w)=\sum_{k=1}^K\frac{n_k}{N}F_k(w), \qquad
- F_k(w)=\frac{1}{n_k}\sum_{(x,y)\in D_k}\ell(f_w(x),y).
-\end{equation}
-In a synchronous round, the server sends a common $w_t$ to participating clients $S_t$. Each returns parameters $w_{t+1}^{(k)}$ after local optimization. FedAvg combines them according to the number of contributing observations \cite{fedavg}.
-\begin{equation}\label{eq:fed}
- w_{t+1}=\sum_{k\in S_t}\frac{n_k}{\sum_{j\in S_t} n_j}w_{t+1}^{(k)}.
-\end{equation}
-The rule requires corresponding tensors with the same meaning. Two models can have identical widths and incompatible inputs. A swap of response bytes and response packets preserves tensor shape and changes the meaning of the first layer. Every participant therefore needs an ordered schema and a transform version in addition to the parameter shapes.
-
-\subsection{Heterogeneity and client drift}
-Each local optimizer visits examples drawn from its own distribution. A client with few malicious examples may repeatedly update the model in a direction that favours the benign class. Weighting by record count gives that client substantial influence if it has many records. Equal weighting would answer a different question about the importance of a typical site. The choice should reflect who incurs the costs of mistakes.
-
-FedProx adds a term $\mu\lVert w-w_t\rVert_2^2/2$ to the client objective \cite{fedprox}. This discourages large departures from the broadcast model. SCAFFOLD instead uses control variates to correct drift \cite{scaffold}. Either could be compared with FedAvg using a frozen partition and a common communication budget. The run available here establishes the FedAvg reference only.
-
-\subsection{Privacy and the scope of a claim}
-Retaining training examples at the client reduces routine transfer of raw records. The update itself still contains information about the local objective. Published work on gradient leakage demonstrates why visibility of optimization signals is relevant to confidentiality \cite{leak}. The risk depends on the type of update, aggregation protocol and adversary. The current experiment makes no quantitative privacy guarantee.
-
-For a multi-institution deployment, participant authentication, transport confidentiality, access to individual updates and retention of model versions require separate decisions. Secure aggregation would limit what the coordinator can inspect, which also affects how it could investigate an anomalous contributor. A privacy claim would require an explicit threat model and a measured or formal bound. Process isolation on one computer supplies neither.
-
-\section{Models for tabular network observations}
-A multilayer perceptron combines the fields of an observation in a dense layer. For a single hidden layer with $h$ units, the output is
-\begin{equation}
- p=\sigma\!\left(v^\top\max(0,W x+b)+c\right), \qquad
- \sigma(z)=(1+\exp(-z))^{-1}.
-\end{equation}
-A binary network with $d$ inputs has $dh+2h+1$ trainable scalars under this parameterization. This count makes a useful reference when comparing larger neural models. It excludes optimizer state and serialization.
-
-A one-dimensional convolution shares weights across adjacent positions. A recurrent network processes ordered inputs through a hidden state. A bidirectional LSTM combines forward and reverse passes over the available sequence. In the team's benchmark the positions are fields within one record. A backward pass can see the last field because the entire record is already available. It cannot reconstruct later network events that were never observed. Reordering the columns and retraining is a direct test of whether a claimed advantage depends on arbitrary adjacency.
-
-\subsection{Training objective and calibration}
-For a binary label $y$, a weighted cross-entropy objective can be written
-\begin{equation}
- \ell=-\alpha y\log p-(1-y)\log(1-p).
-\end{equation}
-At a fixed input with true positive frequency $q$, the optimum under this weight is $\alpha q/(1-q+\alpha q)$. For $q=0.10$ and $\alpha=9$, this equals 0.50. The example explains why a score from a weighted model cannot automatically be read as an event probability. Calibration must be checked on observations representative of the intended workload \cite{calib}.
-
-Focal loss downweights well-classified observations through a factor $(1-p_t)^\gamma$, where $p_t$ is the score assigned to the correct class \cite{focal}. It can increase emphasis on ambiguous examples. If two labels share almost identical inputs, the extra emphasis can also raise benign errors. Chapter~\ref{ch:results} examines this effect using HTTP DDoS recall and the benign false positive rate together.
-
-\section{Position relative to earlier work}
-Javeed and colleagues connect federated intrusion detection and zero trust in an IoT setting \cite{javeed}. Their combination motivates a further engineering question. What information must accompany an alert before an operator can act on it at a switch? This question shifts attention from the model's output alone to the relationship between an observed flow and an attachment.
-
-\begin{table}[!htbp]\centering\singlespacing\caption{Relationship between prior methods and the project}\label{tab:related}
-\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{3.4cm}YY@{}}\toprule
-\textbf{Reference}&\textbf{Principle adopted}&\textbf{Boundary examined here}\\\midrule
-Rose et al. \cite{nist} & Resource-specific decision and enforcement roles & A verified student and lecturer receive different results for the same action.\\
-McMahan et al. \cite{fedavg} & Sample-weighted local updates & A strongly skewed three-client split with a centralized comparator.\\
-Li et al. \cite{fedprox} and Karimireddy et al. \cite{scaffold} & Methods to address divergent client updates & Candidate controls for a future multi-seed comparison.\\
-Javeed et al. \cite{javeed} & Joint study of IoT detection and zero trust & Separate tests for feature availability, alert binding and expiry.\\
-Guo et al. \cite{calib} & Assess confidence independently of classification & Preserve separate detection and operator review thresholds.\\
-\bottomrule\end{tabularx}\end{table}
-
-\input{analysis/pipeline_note}
-
-The specific contribution of this study is an inspectable connection between these decisions. We report the observations lost when the review threshold is raised, the fields needed to bind a proposal to a switch, and the tests required before interpreting software traces as a deployment result.

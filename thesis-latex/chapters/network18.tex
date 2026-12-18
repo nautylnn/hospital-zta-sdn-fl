@@ -1,0 +1,36 @@
+\section{Reference architecture for Phase 1}
+A controller experiment must answer a question that the application log alone cannot settle. If a principal loses permission while a flow is active, can that same endpoint still reach the resource through a previously installed forwarding rule? We propose a small topology where the policy change has an observable effect on one path while an independent path remains open. This design implements the experimental requirements of the project brief at specification level \cite{brief}. A successful run still requires the controller and data-plane records described below.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/reference18.pdf}
+\caption[Proposed Mininet experiment]{Reference topology for testing authorization changes. The control channel carries policy updates to two switches. Hosts A and B share an access segment. The protected service accepts requests through the gateway. This diagram specifies a planned experiment.}
+\label{fig:miniplan}
+\end{figure}
+
+\subsection{Choosing the observation points}
+Mininet provides hosts, virtual links and switches on one Linux system \cite{mininet}. Host A represents the endpoint whose entitlement changes. B represents an authorized control subject. Connect both to the access switch and connect the service gateway through a second switch. Keep the resource behind the gateway. A separate logical control channel carries OpenFlow messages. The proposed controller is Ryu, one of the options in the brief. Its project documentation flags a maintenance limitation \cite{ryu}. A reproducible run should therefore record the controller version and compatible dependencies. ONOS is the other option in the brief. Results from different controllers would need separate run identifiers.
+
+A test fixture associates the endpoint with an ingress port and a session identifier. The gateway supplies a resource identifier, the current authorization decision and the expiry time. A service rule must be scoped to the intended host, resource and transport. Direct access to the backend remains prohibited even after a successful gateway request. Name resolution, authentication and other prerequisites need explicit permissions. A failure to reach the identity service would otherwise be mistaken for a successful denial of the protected operation.
+
+\subsection{What the current implementations establish}
+The campus checkout contains a FastAPI gateway that delegates login to RADIUS and uses the returned role attribute \cite{securityops}. A quarantined session cannot read vitals. The print route checks the doctor role and session state before contacting the print service. A quarantine request changes the session state. This is evidence of an application decision in source code. Confirming completion at a printer would also require the print service's receipt and the job outcome.
+
+The separate review application uses a student and a lecturer, a second authentication factor and a simulated print destination. Its role labels belong to that experiment. A successful lecturer request does not establish that the campus RADIUS server issued a doctor role. Likewise, the access-switch helper can demonstrate the consequences of a reviewed policy on a software switch, while controller discovery, dynamic rule installation and expiry require their own observations. Keeping these boundaries explicit makes it possible to reuse the two existing prototypes without merging their identities or logs.
+
+\section{Verifying micro-segmentation and continuous authorization}
+The experiment begins with two valid sessions. Each grant has a version and a deadline. A role change, device restriction or expiry triggers reevaluation. The gateway must reject requests under the old grant. The controller must also withdraw the corresponding forwarding permission where the experiment grants network access. A later successful reauthentication requires a fresh authorization decision. A user who still lacks the resource entitlement remains denied.
+
+\begin{table}[!htbp]\centering\singlespacing
+\caption{Acceptance tests for the proposed controller experiment}\label{tab:controllerplan}
+\renewcommand\arraystretch{1.22}\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}p{.21\linewidth}YY@{}}\toprule
+\textbf{Stimulus}&\textbf{Expected observation}&\textbf{Record to retain}\\\midrule
+Start topology & Both switches register. The default policy allows access to authentication. & Topology source, switch identifiers and connection log.\\
+Request access & A valid identity without entitlement cannot submit a job. An authorized subject can. & Request IDs, role decisions and job count.\\
+Bypass gateway & Neither endpoint reaches the backend directly. & Reachability matrix and matching rule counters.\\
+Withdraw A's grant & Existing and new access by A cease within the stated bound. B retains access. & Policy version, rule change, last success and first denial.\\
+Reauthenticate A & An expired or revoked grant remains unusable. A new grant restores only the permitted service. & Fresh grant ID, expiry and repeated probes for both hosts.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+Let $t_r$ denote the recorded revocation and $t_d$ the first failed probe after the final success. The observed delay $t_d-t_r$ includes the sampling interval. Save the previous successful probe, the probe period and the clock source. If the control subject fails concurrently, mark the trial inconclusive and inspect the shared service before attributing the outcome to policy. A controller acknowledgement can establish receipt of an update. Only an observation at the service boundary can establish its effect on a request. This Phase 1 test uses an explicit authorization change. Automatic response to a learned alert belongs to Phase 2.

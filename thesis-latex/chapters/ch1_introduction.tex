@@ -1,4 +1,4 @@
-\chapter{The edge security problem}\label{ch:intro}
+\chapter{Introduction}\label{ch:intro}
 
 A student and a lecturer connect to the same access network. Both have valid institutional accounts. Both can reach a print gateway, and both complete a second authentication step. Only the lecturer should be able to create a print job. Now suppose that the lecturer's workstation starts producing unusual traffic. The system must decide whether that observation warrants interrupting an authorized session, how to identify the correct switch port, and how to restore access afterwards.
 
@@ -18,38 +18,39 @@ This separation creates a useful failure test. A high score with an ambiguous at
 
 A centralized model offers a convenient comparison because it sees every training partition. Its operational counterpart would require participating zones to make local records available to a common trainer. Federated averaging provides a way to coordinate local updates \cite{fedavg}. It introduces other costs, including repeated model transfers, inconsistent local distributions and a need to establish which clients may contribute. We assess these costs separately from detector accuracy.
 
-\input{chapters/trust}
+\section{Objectives and Phase 1 scope}
+The project proposal separates a five-chapter specialized project from the subsequent graduation implementation \cite{brief}. Phase 1 establishes what the detector can learn centrally, what the network must enforce and how a future distributed experiment could connect those decisions. The work follows two related paths. One studies access to a protected resource. The other studies classification of public traffic observations. Their common output is a design with testable interfaces.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{graphics/stages.pdf}
+\caption[Phase 1 work and the handoff to Phase 2]{Work packages in the project proposal \cite{brief}. The two paths describe research tasks. Chapter~\ref{ch:results} reports their implementation status.}
+\label{fig:stages}
+\end{figure}
+
+The prescribed network experiment uses Mininet with ONOS or Ryu. The available campus design uses EVE-NG. The local integration exercise uses Open vSwitch (OVS) and an application gateway. We retain this evidence and identify where the required controller experiment still needs to be demonstrated. The proposal gives Flower and PySyft as examples for later implementation. The local simulation uses a separate training program.
 \section{Research questions and acceptance criteria}
 \point{RQ1. What information survives a change in observation point?}
 We test whether models retain their ranking and false alarm behaviour when restricted to features that a network and transport layer observer could obtain. Removing ports provides a second test of reliance on a particular service arrangement.
 
-\point{RQ2. What does federation cost on a fixed split?}
-We compare centralized and federated models on identical held-out groups. The central question is the number of benign and malicious observations on which the operating decision changes. A gain in aggregate accuracy is insufficient if it hides a severe loss in DDoS recall.
+\point{RQ2. How well does a centralized detector classify the selected traffic?}
+We compare the available deep models with tabular references. We examine macro-$F_1$, class-specific misses and false alarms alongside accuracy. Each figure must identify the corpus and the input definition.
 
-\point{RQ3. Can policy contain a single endpoint without denying its neighbour?}
-The test requires a role-specific application outcome, an explicit operator decision, a switch receipt, an unaffected control and evidence of recovery. A successful HTTP request alone cannot establish forwarding behaviour.
+\point{RQ3. Which controls have been demonstrated at the access boundary?}
+We test whether two authenticated users can receive different decisions for the same operation and whether the access bridge preserves the intended gateway path while restricting the tested peer path.
 
-\point{RQ4. What evidence would justify a distributed deployment?}
-We identify which parts of the observation and response chain were exercised together. We then specify the missing measurements for sensor delay, operator time, switch effects and federated transfer cost.
+\point{RQ4. What must an edge client retain and exchange?}
+We specify the feature contract, local transformations and update protocol, then identify the measurements needed before moving the centralized model to independent sites.
 
 \begin{table}[!htbp]\centering\singlespacing\caption{Acceptance criteria and the strongest available observation}\label{tab:accept}\renewcommand\arraystretch{1.24}\setlength{\tabcolsep}{4pt}\begin{tabularx}{\linewidth}{@{}L{2.2cm}YY@{}}\toprule
 \textbf{Question}&\textbf{Evidence required}&\textbf{Available evidence}\\\midrule
 RQ1 & Matched full and restricted feature evaluations & Three independent benchmark tables, including port removal.\\
-RQ2 & Common test groups and decision counts & Six classifiers, two input widths and a separate review operating point.\\
+RQ2 & Centralized test scores with a stated denominator & Per-corpus neural comparisons and a separate grouped TON baseline.\\
 RQ3 & Role decisions, targeted restriction and expiry & Local HTTP results and software-switch traces with dummy ports.\\
-RQ4 & Time-correlated records across separate hosts & Design and measurement protocol. End-to-end timing remains open.\\
+RQ4 & Client data and parameter interfaces & Design and a preliminary local feasibility exercise. Site-level evidence remains open.\\
 \bottomrule\end{tabularx}\end{table}
 
 \section{System boundary and evidence sources}
 The project has two software snapshots and two experimental records. The campus repository \cite{campus} specifies network intent and deployable service components. The separate integration branch \cite{integration} reduces that topology to a manageable policy experiment. The AI report \cite{phase} describes centralized baselines and feature studies. The archived integration run \cite{run} records the small federated model and the response tests. Throughout this report, \emph{benchmark} refers to the first learning study and \emph{integration run} to the second.
-
-\begin{figure}[!htbp]\centering
-\includegraphics[width=\linewidth]{graphics/paths.pdf}
-\caption[Evidence paths]{Evidence paths. The dashed arrow denotes a design relationship. Only the middle training path supplies the demonstration scorer.}
-\label{fig:paths}
-\end{figure}
-
-Figure~\ref{fig:paths} explains why a score reported for a deep network trained on CICIDS2017 cannot be assigned to the executable detector. The benchmark informs the choice of representation. The model that issues an alert in the local experiment has a different architecture, feature order and operating threshold.
 
 The scope is binary DDoS detection with a separate five-class diagnostic study. Ransomware detection, unknown attack identification and automatic blocking across all campus switches would require additional data and validation. Likewise, holding an application's print request does not establish network admission control. The experimental access network is already reachable when a subject requests a print job.
 
@@ -61,7 +62,7 @@ The team selected the hospital scenario, defined the boundaries between traffic 
 The team leader coordinates integration across the network and AI workstreams. This responsibility includes reconciling endpoint names and addresses, linking the scorer to a policy proposal, distinguishing review from execution and defining the control endpoint used to assess collateral effects. The leader also supports the data audit and model comparisons and reviews how network changes can be staged on EVE-NG. The corresponding evidence is the integration path in Sections~\ref{sec:response} and~\ref{sec:verify} and the run reconciliation in Appendix~\ref{app:repro}.
 
 \subsection{Lê Minh Hào, 2310846}
-The AI workstream covers exploratory analysis, label scope, split discipline, model selection, feature ablation and the interpretation of errors. Its main handoff is the feature contract and evidence on which architectures warrant federation. Chapter~\ref{ch:learning}, the benchmark results in Chapter~\ref{ch:results} and Appendix~\ref{app:audit} identify these contributions. The integration run is a separate team experiment and does not imply that every benchmark model has been federated.
+The AI workstream covers exploratory analysis, label scope, split discipline, model selection, feature ablation and the interpretation of errors. Its main handoff is the feature contract and evidence on which architectures warrant federation. Section~\ref{ch:learning}, the benchmark results in Chapter~\ref{ch:results} and Appendix~\ref{app:audit} identify these contributions. The integration run is a separate team experiment and does not imply that every benchmark model has been federated.
 
 \subsection{Triệu Thuận Toàn, 2353196}
 The network workstream covers the campus topology, address plan, switch provisioning, separation of device classes and SDN enforcement requirements. It also covers the network side of the protected printing scenario, including the route to the gateway and the scope of a switch restriction. The main technical material is in Chapter~\ref{ch:integration} and the topology checks in Appendix~\ref{app:checks}.
@@ -75,4 +76,5 @@ Shared evaluation & Consolidated results and remaining experiments & Are modeled
 \bottomrule\end{tabularx}\end{table}
 
 \section{Reading the report}
-Chapters 2--4 explain the architecture, learning pipelines and enforcement path. Chapters 5 and 6 evaluate the evidence and define the next experiments. The appendices document how to reproduce and extend the tests.
+Chapter 2 explains ZTA and SDN. Chapter 3 analyses IoT threats and data. Chapter 4 develops the system and centralized baseline. Chapter 5 reports initial results and conclusions. Appendix~\ref{app:pilot} preserves exploratory integration work separately.
+

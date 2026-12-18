@@ -1,24 +1,30 @@
 # Bằng chứng nên trình bày trước hội đồng
 
-Bản đối chiếu 17/12/2026. Xem [bộ 20 hình](../figure-atlas.pdf), [kết quả kiểm tra thiết kế](design-check.txt) và [số liệu trích từ bản chạy đã lưu](verified-record.json). Mỗi trang trong bộ hình có một mục đánh dấu theo số hình của báo cáo.
+Bản đối chiếu 18/12/2026. Xem [bộ 24 hình](../figure-atlas.pdf), [kết quả kiểm tra thiết kế](design-check.txt) và [số liệu trích từ bản chạy đã lưu](verified-record.json). Mỗi trang trong bộ hình có một mục đánh dấu theo số hình của báo cáo.
 
-## Ba bằng chứng nên ưu tiên khi trình bày
+## Bằng chứng chính cho Giai đoạn 1
+
+Mở Hình 1.1 và Bảng 5.8 trước. Dùng Hình 4.7 và 5.3 cho baseline. Trong tệp metrics.json của bản chạy 14/12, mô hình central_mlp_base có 20.563 dự đoán đúng trên 21.011 mẫu kiểm thử. Mô hình fedavg_base có accuracy 97,48% trong cùng tệp. Các hệ số và phép đo của hai mô hình phải được ghi riêng.
+
+Hình 4.1 là thiết kế đề xuất. Để hoàn thành hai nhiệm vụ mạng, lưu tệp Mininet và log ONOS hoặc Ryu, sau đó kiểm tra Bảng 4.1 với một phiên bị thu hồi và một máy đối chứng. Mã FastAPI ở revision 4da5cd7 dùng vai trò bác sĩ và RADIUS. Ví dụ sinh viên, giảng viên và OTP ở bản tích hợp dùng ứng dụng khác.
+
+## Bằng chứng bổ trợ từ các thí nghiệm cục bộ
 
 | Hình trong luận văn | Điều có thể khẳng định | Mở cùng lúc khi bảo vệ |
 |---|---|---|
-| 4.3, PDF tr. 48 | Sinh viên và giảng viên cùng truy cập được cổng. Sau xác thực, chỉ vai trò đủ điều kiện được in. | [16 kiểm tra cục bộ](../analysis/check_portal.json) và [đoạn kiểm thử](https://github.com/nautylnn/hospital-zta-sdn-fl/blob/20487321246bb55760c1c8dc231bf77d639ce1b7/experiments/test_integrated.py#L148-L155). Chỉ ra mã 403, 200, 409 và hai bản ghi in giả lập. |
-| 4.5, PDF tr. 52 và 5.5, tr. 71 | Một cảnh báo đủ điều kiện vẫn cần người vận hành duyệt. Cổng 2 đi đến uplink 10 trước duyệt, bị chặn sau duyệt và đi lại được khi kiểm tra sau 62 giây. Trong thời gian chặn, cổng 1 vẫn đến uplink 10. | [Các phép kiểm tra trạng thái](https://github.com/nautylnn/hospital-zta-sdn-fl/blob/20487321246bb55760c1c8dc231bf77d639ce1b7/experiments/test_integrated.py#L208-L240), bản ghi kiểm thử và hai biên nhận 9/5 luật. Không suy ra thời điểm khôi phục chính xác. |
-| 3.3, tr. 42 và 5.4, tr. 69 | Ba máy khách có phân bố rất khác nhau. Ở ngưỡng chuyển duyệt 0,80, cả 1.189 mẫu UDP có phản hồi và 72 mẫu UDP không phản hồi đều không được chuyển duyệt. | [Kết quả chấm lại](../analysis/recheck.json), [phân nhóm](../analysis/score_profile.json) và [độ đa dạng](../analysis/ambiguity.json). Phân biệt ngưỡng phát hiện 0,388073 của mô hình 10 trường và ngưỡng chuyển duyệt. Không suy luận quan hệ nhân quả giữa lệch dữ liệu và lỗi UDP từ hai hình này. |
+| 4.4, PDF tr. 45 | Sinh viên và giảng viên cùng truy cập được cổng. Sau xác thực, chỉ vai trò đủ điều kiện được in. | [16 kiểm tra cục bộ](../analysis/check_portal.json) và [đoạn kiểm thử](https://github.com/nautylnn/hospital-zta-sdn-fl/blob/20487321246bb55760c1c8dc231bf77d639ce1b7/experiments/test_integrated.py#L148-L155). Chỉ ra mã 403, 200, 409 và hai bản ghi in giả lập. |
+| E.3, PDF tr. 96 và 5.4, tr. 64 | Một cảnh báo đủ điều kiện vẫn cần người vận hành duyệt. Cổng 2 đi đến uplink 10 trước duyệt, bị chặn sau duyệt và đi lại được khi kiểm tra sau 62 giây. Trong thời gian chặn, cổng 1 vẫn đến uplink 10. | [Các phép kiểm tra trạng thái](https://github.com/nautylnn/hospital-zta-sdn-fl/blob/20487321246bb55760c1c8dc231bf77d639ce1b7/experiments/test_integrated.py#L208-L240), bản ghi kiểm thử và hai biên nhận 9/5 luật. Không suy ra thời điểm khôi phục chính xác. |
+| E.1, PDF tr. 93 và E.6, tr. 108 | Ba máy khách có phân bố rất khác nhau. Ở ngưỡng chuyển duyệt 0,80, cả 1.189 mẫu UDP có phản hồi và 72 mẫu UDP không phản hồi đều không được chuyển duyệt. | [Kết quả chấm lại](../analysis/recheck.json), [phân nhóm](../analysis/score_profile.json) và [độ đa dạng](../analysis/ambiguity.json). Phân biệt ngưỡng phát hiện 0,388073 của mô hình 10 trường và ngưỡng chuyển duyệt. Không suy luận quan hệ nhân quả giữa lệch dữ liệu và lỗi UDP từ hai hình này. |
 
 ## Nguồn có thể đối chiếu ngay
 
 - **Mạng campus.** Bản chính a870d74 có [định nghĩa EVE-NG](https://github.com/nautylnn/hospital-zta-sdn-fl/blob/a870d74da0c3eb4f703c45f5c8207ebf29ce7b97/infra/eveng/hospital_step1.unl) và [workflow CI](https://github.com/nautylnn/hospital-zta-sdn-fl/blob/a870d74da0c3eb4f703c45f5c8207ebf29ce7b97/.github/workflows/ci.yml). Đã chạy riêng `python -B scripts/validate_design.py` với PyYAML 6.0.5 trên bản làm việc Windows. Sáu nhóm đều đạt. Muốn khẳng định CI trên GitHub đã đạt, cần URL lần chạy và mã commit tương ứng.
-- **Lab thu gọn.** Tệp `hospital-integrated/infra/review/generated/Hospital-Review.unl` có 6 máy, 7 vCPU và 5.888 MB RAM khai báo cho guest. Mở cùng `OVS-A.json`, `OVS-B.json` và hình 4.2. Đây là cấu hình dự kiến. Chưa đo mức RAM thực dùng hay chứng minh 6 guest đã chạy đồng thời.
+- **Lab thu gọn.** Tệp `hospital-integrated/infra/review/generated/Hospital-Review.unl` có 6 máy, 7 vCPU và 5.888 MB RAM khai báo cho guest. Mở cùng `OVS-A.json`, `OVS-B.json` và hình 4.3. Đây là cấu hình dự kiến. Chưa đo mức RAM thực dùng hay chứng minh 6 guest đã chạy đồng thời.
 - **SDN.** Biên nhận ở `final/e2e.txt` ghi revision 2048732. Bản tích hợp đang xem là be0cea1. Đã so sánh Git blob của tệp kiểm thử, topology, hai inventory, helper và portal giữa hai revision. Các tệp đó giống nhau. Bản ghi vẫn gắn với revision cũ. [236 phép kiểm tra logic](../analysis/check_policy.json) bổ sung cho thử nghiệm OVS dummy, không tính là 236 gói phát trực tiếp.
 - **Học liên kết.** Thư mục `D:\HospitalLab\runs\integrated-20261214\final` có metrics.json, rounds.jsonl, hai model, e2e.txt và http.txt. Hai chuỗi 60 vòng có thứ tự liên tục. Log vòng lưu số hàng và mã băm, không có loss hay accuracy từng vòng. Chưa có cơ sở vẽ đường hội tụ. Các client là tiến trình cục bộ. Không dùng từ “ba bệnh viện”.
 - **Giới hạn nguồn.** Liên kết GitHub dựa trên địa chỉ origin và mã commit cục bộ. Bản tích hợp chỉ thấy nhánh local trong lần kiểm tra này. Chưa xác nhận commit đó đã xuất hiện trên GitHub hoặc người ngoài có quyền xem. Nếu không mở được, dùng đúng đường dẫn tệp trong checkout `hospital-integrated`. Không công bố cơ sở dữ liệu, tệp private.json, cookie, mã OTP hay thông tin người dùng.
 
-## Bằng chứng nên thu tiếp theo theo thứ tự ưu tiên
+## Bằng chứng bổ sung sau khi kiểm tra Mininet
 
 1. **Trường và Toàn** quay một lượt liền mạch trong EVE-NG với máy đích và máy đối chứng. Hiện trạng thái trước duyệt, lúc bị chặn, sau khi khôi phục. Ghi lại thời điểm và mã sự kiện ở gateway, biên nhận switch, phép đo đi đến dịch vụ. Hiện tại hai bài thử HTTP và OVS là hai lượt riêng với mã sự kiện khác nhau.
 2. **Toàn** ghi nhận cùng một Git revision trên A và B. Chụp khác biệt cấu hình, trạng thái đọc lại trên từng switch và phép thử đường được phép lẫn đường bị cấm. Thêm trường hợp một switch không nhận thay đổi và cách phục hồi.
